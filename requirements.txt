@@ -1,7 +1,8 @@
 fastapi[all]
 sqlmodel
 pymysql
-sqladmin[wtforms]
-alembic
+cryptography
+sqladmin
 pytest
 pytest-cov
+httpx
