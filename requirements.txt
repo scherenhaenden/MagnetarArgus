@@ -1,0 +1,7 @@
+fastapi[all]
+sqlmodel
+pymysql
+sqladmin[wtforms]
+alembic
+pytest
+pytest-cov
