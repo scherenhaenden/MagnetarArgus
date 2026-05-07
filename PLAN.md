@@ -17,12 +17,13 @@ This plan captures the milestones, tasks, and progress status for the MagnetarAr
 | `task-102` | `ms-01` | MySQL Connection Logic | Agent | 3 | `done` | `main.py` updated |
 | `task-103` | `ms-01` | CI/CD 100% Coverage Pipeline| Agent | 3 | `done` | GitHub Actions live |
 | `task-104` | `ms-01` | Documentation Expansion | Agent | 2 | `in_progress` | Creating canonical files |
+| `task-105` | `ms-01` | Portfolio Monitor Foundation | Agent | 5 | `in_progress` | Owned assets, watchlist, account snapshots, dashboard |
 | `task-201` | `ms-02` | eToro OAuth2 Handshake | TBD | 5 | `planned` | Requires Developer Keys |
 
 ## Effort Summary
-- **Total effort:** 14
+- **Total effort:** 19
 - **Completed:** 7
-- **In progress:** 2
+- **In progress:** 7
 - **Remaining:** 5
 
 ## State Definitions

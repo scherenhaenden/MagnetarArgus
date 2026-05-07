@@ -4,6 +4,21 @@
 This document records all significant decisions, state changes, and events in reverse chronological order.
 
 ---
+**Timestamp:** 2026-05-07 20:55 UTC
+**Author:** Codex
+**Entry:** Created branch `feature/viewer-login-flow`. Added one-step launch scripts (`start.command`, `run_app.sh`) and upgraded `/viewer` with in-page user creation, login, token persistence, logout, and auto-load behavior. Verified with the Python test suite at 100% coverage.
+
+---
+**Timestamp:** 2026-05-06 15:55 UTC
+**Author:** Codex
+**Entry:** Created branch `feature/asset-tracker-foundation`. Reframed Phase 1 scope around portfolio monitoring: owned assets, watchlist candidates, and account balance snapshots. Added the required `projects/etoro.project.yml` file for rules compliance and documented the missing eToro credential dependency.
+
+---
+**Timestamp:** 2026-05-06 15:48 UTC
+**Author:** Codex
+**Entry:** `task-105`: state changed to `in_progress`. Replaced the auth-only FastAPI skeleton with a MySQL-ready asset tracker API and SQLAdmin views for instruments, positions, watchlist assets, and account snapshots.
+
+---
 **Timestamp:** 2026-05-06 13:30 UTC
 **Author:** Gemini CLI Agent
 **Entry:** `task-104`: state changed to `in_progress`. Initializing canonical documentation suite (README, RULES, PLAN, etc.).

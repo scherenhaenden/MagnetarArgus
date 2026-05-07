@@ -3,4 +3,6 @@ __pycache__/
 .pytest_cache/
 .coverage
 *.pyc
+*.db
+.idea/
 .DS_Store

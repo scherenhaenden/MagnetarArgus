@@ -1,0 +1,49 @@
+metadata:
+  name: "MagnetarArgus"
+  description: "eToro asset tracker with FastAPI, SQLModel, SQLAdmin, and MySQL-ready configuration"
+  start_date: "2026-05-06"
+  status: "in_progress"
+  branch: "feature/asset-tracker-foundation"
+
+stakeholders:
+  - name: "Edward Flores"
+    role: "Lead Architect"
+  - name: "Codex"
+    role: "Implementation Agent"
+
+milestones:
+  - id: "ms-01"
+    name: "Core Infrastructure"
+    target_date: "2026-05-15"
+  - id: "ms-02"
+    name: "eToro Connector"
+    target_date: "2026-06-01"
+
+tasks:
+  - id: "task-101"
+    title: "Initial Repository Setup"
+    state: "done"
+  - id: "task-102"
+    title: "MySQL Connection Logic"
+    state: "done"
+  - id: "task-103"
+    title: "CI/CD 100% Coverage Pipeline"
+    state: "done"
+  - id: "task-104"
+    title: "Documentation Expansion"
+    state: "in_progress"
+  - id: "task-105"
+    title: "Portfolio Monitor Foundation"
+    state: "in_progress"
+
+risks:
+  - description: "eToro API rate limiting"
+    mitigation: "Implement exponential backoff"
+  - description: "Credential leakage"
+    mitigation: "Use environment variables only"
+  - description: "Missing developer keys for live connector work"
+    mitigation: "Ship local portfolio monitoring first"
+
+reporting:
+  auto_update_status: true
+  coverage_threshold: 100

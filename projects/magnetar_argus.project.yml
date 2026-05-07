@@ -1,14 +1,17 @@
 metadata:
   name: "MagnetarArgus"
-  description: "Automated trading interface for eToro with MySQL and FastAPI"
+  description: "eToro asset tracker with FastAPI, SQLModel, SQLAdmin, and MySQL-ready configuration"
   start_date: "2026-05-06"
   status: "in_progress"
+  branch: "feature/asset-tracker-foundation"
 
 stakeholders:
   - name: "Edward Flores"
     role: "Lead Architect"
   - name: "Gemini CLI Agent"
     role: "Core Developer"
+  - name: "Codex"
+    role: "Implementation Agent"
 
 milestones:
   - id: "ms-01"
@@ -31,12 +34,17 @@ tasks:
   - id: "task-104"
     title: "Documentation Expansion"
     state: "in_progress"
+  - id: "task-105"
+    title: "Portfolio Monitor Foundation"
+    state: "in_progress"
 
 risks:
   - description: "eToro API rate limiting"
     mitigation: "Implement exponential backoff"
   - description: "Credential leakage"
     mitigation: "Use environment variables only"
+  - description: "Missing developer keys for live connector work"
+    mitigation: "Ship local portfolio monitoring first"
 
 reporting:
   auto_update_status: true
