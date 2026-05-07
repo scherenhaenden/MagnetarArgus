@@ -1,0 +1,1381 @@
+import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
+
+interface MagnetarKpi {
+  readonly label: string;
+  readonly value: string;
+  readonly detail: string;
+  readonly tone: 'neutral' | 'positive' | 'negative' | 'warning';
+}
+
+interface MagnetarAsset {
+  readonly symbol: string;
+  readonly name: string;
+  readonly assetClass: 'Stock' | 'Crypto' | 'ETF';
+  readonly units: number;
+  readonly averageOpenPrice: number;
+  readonly currentPrice: number;
+  readonly investedAmount: number;
+  readonly marketValue: number;
+  readonly pnl: number;
+  readonly pnlPercent: number;
+  readonly allocation: number;
+}
+
+interface MagnetarWatchlistItem {
+  readonly symbol: string;
+  readonly name: string;
+  readonly targetPrice: number;
+  readonly currentPrice: number;
+  readonly thesis: string;
+  readonly status: 'Watching' | 'Near target' | 'Waiting';
+}
+
+interface MagnetarHistoryPoint {
+  readonly label: string;
+  readonly equity: number;
+  readonly pnl: number;
+}
+
+@Component({
+  selector: 'app-magnetar-argus-dashboard',
+  standalone: true,
+  imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="magnetar-page" [class.dark]="isDark()" [class.light]="!isDark()">
+      <div class="aurora aurora-one"></div>
+      <div class="aurora aurora-two"></div>
+      <div class="aurora aurora-three"></div>
+
+      <header class="topbar glass-panel">
+        <div class="brand-area">
+          <div class="brand-mark" aria-hidden="true">
+            <span></span>
+          </div>
+
+          <div>
+            <p class="overline">Local-first portfolio intelligence</p>
+            <h1>MagnetarArgus</h1>
+          </div>
+        </div>
+
+        <nav class="nav-pills" aria-label="Primary dashboard navigation">
+          <a class="active">Portfolio</a>
+          <a>Watchlist</a>
+          <a>Snapshots</a>
+          <a>Governance</a>
+        </nav>
+
+        <button class="theme-toggle" type="button" (click)="toggleTheme()">
+          <span class="theme-icon">{{ isDark() ? '☾' : '☀' }}</span>
+          <span>{{ isDark() ? 'Dark' : 'Light' }}</span>
+        </button>
+      </header>
+
+      <main class="dashboard-shell">
+        <section class="hero-grid">
+          <article class="hero-card glass-panel">
+            <div class="hero-content">
+              <p class="status-chip">
+                <span class="pulse-dot"></span>
+                FastAPI online · Local SQLite mode · Demo token active
+              </p>
+
+              <h2>
+                Track owned assets, future targets, snapshots and curves from one controlled cockpit.
+              </h2>
+
+              <p class="hero-copy">
+                This theme treats MagnetarArgus like a serious trading and governance console: portfolio value first,
+                risk context second, operational status always visible, and future broker integration clearly separated
+                from the safe local tracker phase.
+              </p>
+
+              <div class="hero-actions">
+                <button class="primary-action" type="button">Open portfolio</button>
+                <button class="ghost-action" type="button">Capture snapshot</button>
+                <button class="ghost-action" type="button">Review BITACORA</button>
+              </div>
+            </div>
+
+            <aside class="mission-card">
+              <p class="mission-label">Current phase</p>
+              <strong>Phase 1 · Local portfolio tracker</strong>
+              <span>Broker automation intentionally disabled until OAuth, sync rules and production hardening exist.</span>
+            </aside>
+          </article>
+
+          <aside class="command-stack">
+            <article class="mini-terminal glass-panel">
+              <div class="terminal-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+
+              <code>./start.command</code>
+              <p>Launches API, creates demo user, seeds sample data and opens the viewer.</p>
+            </article>
+
+            <article class="health-card glass-panel">
+              <div>
+                <p class="overline">System health</p>
+                <h3>Ready for local analysis</h3>
+              </div>
+
+              <div class="health-list">
+                <span><b></b> Auth flow</span>
+                <span><b></b> Portfolio curve</span>
+                <span><b></b> SQLAdmin</span>
+                <span><b class="warning"></b> Live eToro pending</span>
+              </div>
+            </article>
+          </aside>
+        </section>
+
+        <section class="kpi-grid" aria-label="Portfolio metrics">
+          <article class="kpi-card glass-panel" *ngFor="let kpi of kpis" [class.positive]="kpi.tone === 'positive'" [class.negative]="kpi.tone === 'negative'" [class.warning]="kpi.tone === 'warning'">
+            <p>{{ kpi.label }}</p>
+            <strong>{{ kpi.value }}</strong>
+            <span>{{ kpi.detail }}</span>
+          </article>
+        </section>
+
+        <section class="main-grid">
+          <article class="chart-card glass-panel">
+            <div class="section-heading">
+              <div>
+                <p class="overline">Portfolio curve</p>
+                <h3>Market value and unrealized PnL</h3>
+              </div>
+
+              <div class="legend">
+                <span class="equity-line">Market value</span>
+                <span class="pnl-line">PnL</span>
+              </div>
+            </div>
+
+            <div class="chart-stage">
+              <svg viewBox="0 0 900 330" role="img" aria-label="Portfolio performance curve">
+                <defs>
+                  <linearGradient id="equityGradient" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stop-color="currentColor" stop-opacity="0.28"></stop>
+                    <stop offset="100%" stop-color="currentColor" stop-opacity="0"></stop>
+                  </linearGradient>
+                </defs>
+
+                <path class="area-path" [attr.d]="areaPathFor('equity')"></path>
+                <path class="equity-path" [attr.d]="linePathFor('equity')"></path>
+                <path class="pnl-path" [attr.d]="linePathFor('pnl')"></path>
+
+                <g class="chart-labels">
+                  <text x="26" y="34">€22.8k</text>
+                  <text x="26" y="305">€18.0k</text>
+                  <text x="780" y="305">Today</text>
+                </g>
+              </svg>
+            </div>
+          </article>
+
+          <article class="side-panel glass-panel">
+            <div class="section-heading compact">
+              <div>
+                <p class="overline">Allocation</p>
+                <h3>Asset exposure</h3>
+              </div>
+            </div>
+
+            <div class="allocation-list">
+              <div class="allocation-row" *ngFor="let asset of assets; trackBy: trackBySymbol">
+                <div>
+                  <strong>{{ asset.symbol }}</strong>
+                  <span>{{ asset.assetClass }}</span>
+                </div>
+
+                <div class="bar-track">
+                  <span [style.width.%]="asset.allocation"></span>
+                </div>
+
+                <p>{{ asset.allocation }}%</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="lower-grid">
+          <article class="positions-panel glass-panel">
+            <div class="section-heading">
+              <div>
+                <p class="overline">Owned positions</p>
+                <h3>Current holdings</h3>
+              </div>
+
+              <button class="small-button" type="button">Add position</button>
+            </div>
+
+            <div class="asset-table">
+              <div class="asset-row header-row">
+                <span>Asset</span>
+                <span>Units</span>
+                <span>Open</span>
+                <span>Price</span>
+                <span>Value</span>
+                <span>PnL</span>
+              </div>
+
+              <div class="asset-row" *ngFor="let asset of assets; trackBy: trackBySymbol">
+                <div class="asset-name-cell">
+                  <div class="asset-avatar">{{ asset.symbol.slice(0, 2) }}</div>
+                  <div>
+                    <strong>{{ asset.symbol }}</strong>
+                    <span>{{ asset.name }}</span>
+                  </div>
+                </div>
+
+                <span>{{ asset.units }}</span>
+                <span>{{ asset.averageOpenPrice | currency:'EUR':'symbol':'1.2-2' }}</span>
+                <span>{{ asset.currentPrice | currency:'EUR':'symbol':'1.2-2' }}</span>
+                <span>{{ asset.marketValue | currency:'EUR':'symbol':'1.0-0' }}</span>
+                <span class="pnl-value" [class.up]="asset.pnl >= 0" [class.down]="asset.pnl < 0">
+                  {{ asset.pnl | currency:'EUR':'symbol':'1.0-0' }} · {{ asset.pnlPercent }}%
+                </span>
+              </div>
+            </div>
+          </article>
+
+          <article class="watchlist-panel glass-panel">
+            <div class="section-heading compact">
+              <div>
+                <p class="overline">Not owned yet</p>
+                <h3>Watchlist thesis</h3>
+              </div>
+            </div>
+
+            <div class="watchlist-stack">
+              <article class="watch-card" *ngFor="let item of watchlist">
+                <div>
+                  <strong>{{ item.symbol }}</strong>
+                  <span>{{ item.name }}</span>
+                </div>
+
+                <p>{{ item.thesis }}</p>
+
+                <footer>
+                  <span>{{ item.status }}</span>
+                  <b>Target {{ item.targetPrice | currency:'EUR':'symbol':'1.2-2' }}</b>
+                </footer>
+              </article>
+            </div>
+          </article>
+        </section>
+
+        <section class="governance-strip glass-panel">
+          <div>
+            <p class="overline">Governance model</p>
+            <h3>PLAN · STATUS · BITACORA · RULES</h3>
+          </div>
+
+          <p>
+            Keep the product honest: every meaningful change should move through explicit state, documented progress,
+            traceable decisions and clear blockers. The interface should make that discipline visible instead of hiding it.
+          </p>
+        </section>
+      </main>
+    </section>
+  `,
+  styles: [`
+    :host {
+      display: block;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .magnetar-page {
+      --radius-xs: 0.65rem;
+      --radius-sm: 0.95rem;
+      --radius-md: 1.25rem;
+      --radius-lg: 1.65rem;
+      --radius-xl: 2.25rem;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      min-height: 100vh;
+      overflow: hidden;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 5% 10%, var(--orb-a), transparent 34rem),
+        radial-gradient(circle at 92% 0%, var(--orb-b), transparent 38rem),
+        radial-gradient(circle at 48% 100%, var(--orb-c), transparent 42rem),
+        linear-gradient(135deg, var(--bg-a), var(--bg-b) 48%, var(--bg-c));
+      transition: background 360ms var(--ease), color 240ms var(--ease);
+    }
+
+    .magnetar-page.dark {
+      color-scheme: dark;
+      --bg-a: #040711;
+      --bg-b: #07111f;
+      --bg-c: #101528;
+      --orb-a: rgba(0, 255, 188, 0.15);
+      --orb-b: rgba(75, 116, 255, 0.18);
+      --orb-c: rgba(255, 52, 122, 0.13);
+      --panel: rgba(8, 15, 30, 0.72);
+      --panel-strong: rgba(13, 24, 45, 0.86);
+      --panel-soft: rgba(255, 255, 255, 0.055);
+      --line: rgba(255, 255, 255, 0.095);
+      --line-strong: rgba(134, 219, 255, 0.28);
+      --text-main: #f8fbff;
+      --text-soft: #b6c2d4;
+      --text-muted: #748299;
+      --accent: #00f0b5;
+      --accent-rgb: 0, 240, 181;
+      --accent-two: #7195ff;
+      --accent-three: #ff477d;
+      --positive: #00f0b5;
+      --negative: #ff5470;
+      --warning: #ffd166;
+      --shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.36);
+      --shadow-soft: 0 1rem 3rem rgba(0, 0, 0, 0.25);
+    }
+
+    .magnetar-page.light {
+      color-scheme: light;
+      --bg-a: #f6f8fc;
+      --bg-b: #eaf0f8;
+      --bg-c: #fbfdff;
+      --orb-a: rgba(0, 172, 133, 0.18);
+      --orb-b: rgba(44, 95, 230, 0.16);
+      --orb-c: rgba(221, 34, 101, 0.12);
+      --panel: rgba(255, 255, 255, 0.76);
+      --panel-strong: rgba(255, 255, 255, 0.9);
+      --panel-soft: rgba(13, 35, 68, 0.055);
+      --line: rgba(10, 26, 48, 0.1);
+      --line-strong: rgba(24, 95, 170, 0.26);
+      --text-main: #08111f;
+      --text-soft: #34445e;
+      --text-muted: #6c7a90;
+      --accent: #00a878;
+      --accent-rgb: 0, 168, 120;
+      --accent-two: #315fdc;
+      --accent-three: #d92764;
+      --positive: #008c68;
+      --negative: #d62839;
+      --warning: #a66b00;
+      --shadow: 0 1.5rem 5rem rgba(28, 44, 72, 0.16);
+      --shadow-soft: 0 1rem 3rem rgba(28, 44, 72, 0.12);
+    }
+
+    .aurora {
+      position: absolute;
+      width: 34rem;
+      height: 34rem;
+      border-radius: 999rem;
+      filter: blur(4rem);
+      opacity: 0.56;
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .aurora-one {
+      top: -12rem;
+      left: -10rem;
+      background: var(--accent);
+    }
+
+    .aurora-two {
+      top: -14rem;
+      right: -8rem;
+      background: var(--accent-two);
+    }
+
+    .aurora-three {
+      bottom: -18rem;
+      left: 36%;
+      background: var(--accent-three);
+    }
+
+    .dashboard-shell {
+      position: relative;
+      z-index: 1;
+      width: min(1500px, calc(100vw - 2rem));
+      margin: 0 auto;
+      padding: 1rem 0 3rem;
+    }
+
+    .glass-panel {
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.075), transparent 34%),
+        var(--panel);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(26px) saturate(150%);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 1rem;
+      z-index: 5;
+      width: min(1500px, calc(100vw - 2rem));
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(16rem, 1fr) auto auto;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.85rem;
+      border-radius: var(--radius-xl);
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      position: relative;
+      width: 3.25rem;
+      height: 3.25rem;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 1.15rem;
+      background:
+        radial-gradient(circle at 33% 28%, white 0 0.12rem, transparent 0.13rem),
+        conic-gradient(from 220deg, var(--accent), var(--accent-two), var(--accent-three), var(--accent));
+      box-shadow: 0 0 2.75rem rgba(var(--accent-rgb), 0.28);
+    }
+
+    .brand-mark span {
+      width: 1.4rem;
+      height: 1.4rem;
+      border: 0.23rem solid rgba(3, 12, 22, 0.82);
+      border-top-color: transparent;
+      border-radius: 999rem;
+      transform: rotate(-28deg);
+    }
+
+    .overline {
+      margin: 0 0 0.2rem;
+      color: var(--text-muted);
+      font-size: 0.73rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 0;
+      font-size: 1.3rem;
+      font-weight: 950;
+      letter-spacing: -0.055em;
+      white-space: nowrap;
+    }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem;
+      border: 1px solid var(--line);
+      border-radius: 999rem;
+      background: var(--panel-soft);
+    }
+
+    .nav-pills a,
+    .theme-toggle,
+    button {
+      font: inherit;
+    }
+
+    .nav-pills a {
+      border-radius: 999rem;
+      padding: 0.65rem 0.9rem;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 160ms var(--ease), background 160ms var(--ease), transform 160ms var(--ease);
+    }
+
+    .nav-pills a:hover,
+    .nav-pills a.active {
+      color: var(--text-main);
+      background: var(--panel-soft);
+      transform: translateY(-1px);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      min-height: 2.85rem;
+      padding: 0.55rem 0.85rem;
+      border: 1px solid var(--line);
+      border-radius: 999rem;
+      background: var(--panel-soft);
+      color: var(--text-main);
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .theme-icon {
+      display: grid;
+      place-items: center;
+      width: 1.8rem;
+      height: 1.8rem;
+      border-radius: 999rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent-two));
+      color: #031018;
+      font-weight: 950;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 0.6fr);
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 30rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.38fr);
+      gap: 1.2rem;
+      padding: clamp(1.35rem, 3vw, 2.4rem);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(105deg, rgba(255, 255, 255, 0.15), transparent 28%),
+        radial-gradient(circle at 78% 22%, rgba(var(--accent-rgb), 0.2), transparent 16rem),
+        radial-gradient(circle at 12% 100%, rgba(113, 149, 255, 0.19), transparent 20rem);
+    }
+
+    .hero-content,
+    .mission-card {
+      position: relative;
+      z-index: 1;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      max-width: 100%;
+      margin-bottom: 1.7rem;
+      padding: 0.45rem 0.7rem;
+      border: 1px solid var(--line-strong);
+      border-radius: 999rem;
+      background: rgba(var(--accent-rgb), 0.09);
+      color: var(--text-soft);
+      font-size: 0.86rem;
+      font-weight: 750;
+    }
+
+    .pulse-dot {
+      width: 0.56rem;
+      height: 0.56rem;
+      border-radius: 999rem;
+      background: var(--positive);
+      box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.5);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      70% {
+        box-shadow: 0 0 0 0.65rem rgba(var(--accent-rgb), 0);
+      }
+    }
+
+    .hero-card h2 {
+      max-width: 13ch;
+      margin-bottom: 1.25rem;
+      font-size: clamp(3rem, 6.2vw, 6.9rem);
+      line-height: 0.88;
+      font-weight: 980;
+      letter-spacing: -0.09em;
+      background: linear-gradient(115deg, var(--text-main), var(--accent) 50%, var(--accent-two));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-copy {
+      max-width: 72ch;
+      margin-bottom: 0;
+      color: var(--text-soft);
+      font-size: clamp(1rem, 1.35vw, 1.13rem);
+      line-height: 1.72;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 2rem;
+    }
+
+    .primary-action,
+    .ghost-action,
+    .small-button {
+      border: 1px solid var(--line);
+      border-radius: 999rem;
+      cursor: pointer;
+      transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), border-color 180ms var(--ease), background 180ms var(--ease);
+    }
+
+    .primary-action {
+      min-height: 3.15rem;
+      padding: 0 1.3rem;
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--accent), var(--accent-two));
+      color: #031018;
+      font-weight: 950;
+      box-shadow: 0 0 2.4rem rgba(var(--accent-rgb), 0.23);
+    }
+
+    .ghost-action,
+    .small-button {
+      min-height: 3.15rem;
+      padding: 0 1.15rem;
+      background: var(--panel-soft);
+      color: var(--text-main);
+      font-weight: 850;
+    }
+
+    .primary-action:hover,
+    .ghost-action:hover,
+    .small-button:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+      box-shadow: 0 1rem 2.4rem rgba(var(--accent-rgb), 0.14);
+    }
+
+    .mission-card {
+      align-self: end;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.075);
+    }
+
+    .mission-label {
+      margin-bottom: 0.45rem;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .mission-card strong {
+      display: block;
+      margin-bottom: 0.55rem;
+      font-size: 1.1rem;
+      line-height: 1.18;
+    }
+
+    .mission-card span {
+      color: var(--text-soft);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .command-stack {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .mini-terminal,
+    .health-card {
+      border-radius: var(--radius-xl);
+      padding: 1.25rem;
+    }
+
+    .mini-terminal {
+      min-height: 13rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .terminal-dots {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .terminal-dots span {
+      width: 0.72rem;
+      height: 0.72rem;
+      border-radius: 999rem;
+      background: var(--line-strong);
+    }
+
+    .mini-terminal code {
+      display: block;
+      margin: 1.8rem 0 0.85rem;
+      color: var(--accent);
+      font-size: clamp(1.45rem, 2.4vw, 2.1rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+    }
+
+    .mini-terminal p,
+    .health-list,
+    .watch-card p,
+    .governance-strip p {
+      color: var(--text-soft);
+      line-height: 1.55;
+    }
+
+    .health-card h3,
+    .section-heading h3,
+    .governance-strip h3 {
+      margin-bottom: 0;
+      font-size: 1.35rem;
+      font-weight: 950;
+      letter-spacing: -0.05em;
+    }
+
+    .health-list {
+      display: grid;
+      gap: 0.7rem;
+      margin-top: 1.5rem;
+    }
+
+    .health-list span {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 750;
+    }
+
+    .health-list b {
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 999rem;
+      background: var(--positive);
+      box-shadow: 0 0 1rem rgba(var(--accent-rgb), 0.4);
+    }
+
+    .health-list b.warning {
+      background: var(--warning);
+      box-shadow: none;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .kpi-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 11rem;
+      padding: 1.15rem;
+      border-radius: var(--radius-lg);
+    }
+
+    .kpi-card::after {
+      content: "";
+      position: absolute;
+      right: -3.2rem;
+      bottom: -4.2rem;
+      width: 9rem;
+      height: 9rem;
+      border-radius: 999rem;
+      background: var(--panel-soft);
+    }
+
+    .kpi-card.positive::after {
+      background: rgba(var(--accent-rgb), 0.16);
+    }
+
+    .kpi-card.negative::after {
+      background: color-mix(in srgb, var(--negative) 18%, transparent);
+    }
+
+    .kpi-card.warning::after {
+      background: color-mix(in srgb, var(--warning) 18%, transparent);
+    }
+
+    .kpi-card p {
+      margin-bottom: 1.1rem;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .kpi-card strong {
+      display: block;
+      margin-bottom: 0.75rem;
+      font-size: clamp(1.75rem, 3vw, 2.7rem);
+      line-height: 0.95;
+      font-weight: 980;
+      letter-spacing: -0.07em;
+    }
+
+    .kpi-card span {
+      color: var(--text-soft);
+      font-size: 0.92rem;
+    }
+
+    .kpi-card.positive strong {
+      color: var(--positive);
+    }
+
+    .kpi-card.negative strong {
+      color: var(--negative);
+    }
+
+    .kpi-card.warning strong {
+      color: var(--warning);
+    }
+
+    .main-grid,
+    .lower-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(22rem, 0.55fr);
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .chart-card,
+    .side-panel,
+    .positions-panel,
+    .watchlist-panel,
+    .governance-strip {
+      border-radius: var(--radius-xl);
+      padding: clamp(1rem, 2vw, 1.35rem);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .section-heading.compact {
+      margin-bottom: 1.25rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      justify-content: flex-end;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--text-soft);
+      font-size: 0.82rem;
+      font-weight: 850;
+    }
+
+    .legend span::before {
+      content: "";
+      width: 1.25rem;
+      height: 0.28rem;
+      border-radius: 999rem;
+    }
+
+    .equity-line::before {
+      background: var(--accent);
+    }
+
+    .pnl-line::before {
+      background: var(--accent-two);
+    }
+
+    .chart-stage {
+      position: relative;
+      min-height: 25rem;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px),
+        radial-gradient(circle at 80% 20%, rgba(var(--accent-rgb), 0.12), transparent 16rem),
+        var(--panel-soft);
+      background-size: 100% 20%, 12.5% 100%, 100% 100%, 100% 100%;
+    }
+
+    .chart-stage svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      color: var(--accent);
+    }
+
+    .area-path {
+      fill: url(#equityGradient);
+      color: var(--accent);
+    }
+
+    .equity-path,
+    .pnl-path {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .equity-path {
+      stroke: var(--accent);
+      stroke-width: 5;
+      filter: drop-shadow(0 0 0.8rem rgba(var(--accent-rgb), 0.42));
+    }
+
+    .pnl-path {
+      stroke: var(--accent-two);
+      stroke-width: 3.5;
+      opacity: 0.9;
+    }
+
+    .chart-labels text {
+      fill: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .allocation-list {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .allocation-row {
+      display: grid;
+      grid-template-columns: minmax(4rem, 0.75fr) minmax(7rem, 1fr) 3.5rem;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .allocation-row strong,
+    .asset-name-cell strong,
+    .watch-card strong {
+      display: block;
+      color: var(--text-main);
+      font-weight: 950;
+      letter-spacing: -0.03em;
+    }
+
+    .allocation-row span,
+    .asset-name-cell span,
+    .watch-card span {
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      font-weight: 750;
+    }
+
+    .bar-track {
+      height: 0.72rem;
+      overflow: hidden;
+      border-radius: 999rem;
+      background: var(--panel-soft);
+    }
+
+    .bar-track span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-two));
+      box-shadow: 0 0 1rem rgba(var(--accent-rgb), 0.22);
+    }
+
+    .allocation-row p {
+      margin: 0;
+      color: var(--text-soft);
+      text-align: right;
+      font-weight: 900;
+    }
+
+    .asset-table {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+    }
+
+    .asset-row {
+      display: grid;
+      grid-template-columns: minmax(14rem, 1.5fr) repeat(5, minmax(5.6rem, 1fr));
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.95rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .asset-row:last-child {
+      border-bottom: 0;
+    }
+
+    .asset-row:not(.header-row):hover {
+      background: var(--panel-soft);
+    }
+
+    .header-row {
+      color: var(--text-muted);
+      background: var(--panel-soft);
+      font-size: 0.76rem;
+      font-weight: 950;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .asset-name-cell {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .asset-avatar {
+      width: 2.75rem;
+      height: 2.75rem;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 1rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent-two));
+      color: #031018;
+      font-size: 0.85rem;
+      font-weight: 980;
+    }
+
+    .asset-row > span {
+      color: var(--text-soft);
+      font-weight: 750;
+    }
+
+    .pnl-value.up {
+      color: var(--positive);
+    }
+
+    .pnl-value.down {
+      color: var(--negative);
+    }
+
+    .watchlist-stack {
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    .watch-card {
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--panel-soft);
+    }
+
+    .watch-card p {
+      margin: 0.85rem 0;
+      font-size: 0.92rem;
+    }
+
+    .watch-card footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .watch-card footer span {
+      padding: 0.35rem 0.6rem;
+      border: 1px solid var(--line-strong);
+      border-radius: 999rem;
+      background: rgba(var(--accent-rgb), 0.08);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .watch-card footer b {
+      color: var(--text-main);
+      font-size: 0.82rem;
+    }
+
+    .governance-strip {
+      display: grid;
+      grid-template-columns: minmax(18rem, 0.55fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: center;
+      margin-top: 1rem;
+    }
+
+    .governance-strip p {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 1180px) {
+      .topbar {
+        grid-template-columns: 1fr auto;
+      }
+
+      .nav-pills {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+        overflow: auto;
+      }
+
+      .hero-grid,
+      .hero-card,
+      .main-grid,
+      .lower-grid,
+      .governance-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .dashboard-shell,
+      .topbar {
+        width: min(100% - 1rem, 1500px);
+      }
+
+      .topbar {
+        position: relative;
+        top: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .theme-toggle {
+        width: 100%;
+      }
+
+      .hero-card h2 {
+        font-size: clamp(2.6rem, 16vw, 4rem);
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-stage {
+        min-height: 18rem;
+      }
+
+      .asset-table {
+        overflow-x: auto;
+      }
+
+      .asset-row {
+        min-width: 58rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+      }
+    }
+  `]
+})
+export class MagnetarArgusDashboardComponent implements OnInit {
+  public readonly isDark = signal<boolean>(true);
+
+  public readonly kpis: readonly MagnetarKpi[] = [
+    {
+      label: 'Total equity',
+      value: '€22,840',
+      detail: 'Latest account snapshot',
+      tone: 'neutral'
+    },
+    {
+      label: 'Market value',
+      value: '€21,480',
+      detail: 'Across open positions',
+      tone: 'positive'
+    },
+    {
+      label: 'Unrealized PnL',
+      value: '+€2,340',
+      detail: '+12.2% current open gain',
+      tone: 'positive'
+    },
+    {
+      label: 'Integration status',
+      value: 'Local',
+      detail: 'eToro sync not enabled yet',
+      tone: 'warning'
+    }
+  ];
+
+  public readonly assets: readonly MagnetarAsset[] = [
+    {
+      symbol: 'NVDA',
+      name: 'NVIDIA Corporation',
+      assetClass: 'Stock',
+      units: 8,
+      averageOpenPrice: 760,
+      currentPrice: 920,
+      investedAmount: 6080,
+      marketValue: 7360,
+      pnl: 1280,
+      pnlPercent: 21.05,
+      allocation: 34
+    },
+    {
+      symbol: 'BTC',
+      name: 'Bitcoin',
+      assetClass: 'Crypto',
+      units: 0.11,
+      averageOpenPrice: 61500,
+      currentPrice: 71000,
+      investedAmount: 6765,
+      marketValue: 7810,
+      pnl: 1045,
+      pnlPercent: 15.45,
+      allocation: 36
+    },
+    {
+      symbol: 'VUSA',
+      name: 'S&P 500 UCITS ETF',
+      assetClass: 'ETF',
+      units: 54,
+      averageOpenPrice: 82,
+      currentPrice: 88,
+      investedAmount: 4428,
+      marketValue: 4752,
+      pnl: 324,
+      pnlPercent: 7.32,
+      allocation: 22
+    },
+    {
+      symbol: 'TSLA',
+      name: 'Tesla Inc.',
+      assetClass: 'Stock',
+      units: 6,
+      averageOpenPrice: 275,
+      currentPrice: 260,
+      investedAmount: 1650,
+      marketValue: 1560,
+      pnl: -90,
+      pnlPercent: -5.45,
+      allocation: 8
+    }
+  ];
+
+  public readonly watchlist: readonly MagnetarWatchlistItem[] = [
+    {
+      symbol: 'AMD',
+      name: 'Advanced Micro Devices',
+      targetPrice: 132,
+      currentPrice: 146,
+      thesis: 'AI infrastructure exposure, but only attractive after a cleaner pullback.',
+      status: 'Waiting'
+    },
+    {
+      symbol: 'ETH',
+      name: 'Ethereum',
+      targetPrice: 2750,
+      currentPrice: 2860,
+      thesis: 'Candidate for crypto diversification after BTC allocation is stable.',
+      status: 'Near target'
+    },
+    {
+      symbol: 'VWCE',
+      name: 'Vanguard FTSE All-World',
+      targetPrice: 118,
+      currentPrice: 122,
+      thesis: 'Long-term global ETF anchor for reducing single-name concentration.',
+      status: 'Watching'
+    }
+  ];
+
+  private readonly history: readonly MagnetarHistoryPoint[] = [
+    { label: 'May 1', equity: 18100, pnl: -120 },
+    { label: 'May 2', equity: 18780, pnl: 220 },
+    { label: 'May 3', equity: 19340, pnl: 690 },
+    { label: 'May 4', equity: 19870, pnl: 980 },
+    { label: 'May 5', equity: 20720, pnl: 1580 },
+    { label: 'May 6', equity: 21480, pnl: 2340 }
+  ];
+
+  public ngOnInit(): void {
+    const storedTheme = window.localStorage.getItem('magnetar-argus-theme');
+    this.isDark.set(storedTheme !== 'light');
+  }
+
+  public toggleTheme(): void {
+    const nextValue = !this.isDark();
+    this.isDark.set(nextValue);
+    window.localStorage.setItem('magnetar-argus-theme', nextValue ? 'dark' : 'light');
+  }
+
+  public trackBySymbol(_: number, asset: MagnetarAsset): string {
+    return asset.symbol;
+  }
+
+  public linePathFor(key: 'equity' | 'pnl'): string {
+    const points = this.normalizedPoints(key);
+
+    return points
+      .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
+      .join(' ');
+  }
+
+  public areaPathFor(key: 'equity' | 'pnl'): string {
+    const points = this.normalizedPoints(key);
+    const line = points
+      .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
+      .join(' ');
+
+    const last = points[points.length - 1];
+    const first = points[0];
+
+    return `${line} L ${last.x.toFixed(2)} 330 L ${first.x.toFixed(2)} 330 Z`;
+  }
+
+  private normalizedPoints(key: 'equity' | 'pnl'): ReadonlyArray<{ readonly x: number; readonly y: number }> {
+    const width = 900;
+    const height = 330;
+    const paddingX = 28;
+    const paddingY = 32;
+    const values = this.history.map((point) => point[key]);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = max - min || 1;
+
+    return this.history.map((point, index) => {
+      const x = paddingX + (index / (this.history.length - 1)) * (width - paddingX * 2);
+      const y = height - paddingY - ((point[key] - min) / range) * (height - paddingY * 2);
+
+      return { x, y };
+    });
+  }
+}

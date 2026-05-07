@@ -142,6 +142,7 @@ Use this checklist when validating project administration:
 What is already implemented:
 - FastAPI backend with token authentication.
 - Local user bootstrap flow.
+- Angular login route for the richer UI layer.
 - Instrument catalog.
 - Owned position tracking.
 - Watchlist tracking for assets not owned yet.
@@ -158,7 +159,7 @@ What is not implemented yet:
 - Real eToro OAuth2 login flow.
 - Real automatic synchronization from eToro.
 - WebSocket/live market streaming.
-- Angular frontend.
+- Full Angular product surface.
 - Production deployment pipeline and hardening.
 - Advanced analytics such as benchmark comparison, alerts, tax lots, or dividend reports.
 
@@ -233,7 +234,23 @@ You can override the demo user values with environment variables:
 DEMO_USERNAME=myuser DEMO_PASSWORD=supersecret ./run_app.sh
 ```
 
-## 5. Where The App Opens
+## 5. eToro Reference Manuals
+
+Connector work in this repository should use the local eToro reference material first.
+
+Primary references:
+- `/Users/edwardflores/Projects/Development/Etoro/manual/ETORO_API_MASTER.md`
+- `/Users/edwardflores/Projects/Development/Etoro/manual/01_Authentication_and_Security.md`
+- `/Users/edwardflores/agents/manuals/etoro-mcp.md`
+
+These references matter for:
+- OAuth2 and token exchange behavior,
+- sandbox vs production base URLs,
+- subscription key handling,
+- streaming/WebSocket planning,
+- endpoint selection for account, metadata, discovery, and execution work.
+
+## 6. Where The App Opens
 
 By default the app runs at:
 
@@ -254,7 +271,7 @@ When launched via `run_app.sh`, the viewer URL is generated automatically and in
 http://127.0.0.1:8000/viewer?token=...
 ```
 
-## 6. Viewer Overview
+## 7. Viewer Overview
 
 The built-in viewer is available at `/viewer`.
 
@@ -285,7 +302,7 @@ The viewer is intentionally simple:
 
 The charts are rendered as SVG lines generated in the browser from API responses.
 
-## 7. Project Structure
+## 8. Project Structure
 
 Current relevant structure:
 
@@ -344,7 +361,7 @@ Key files:
 - `tests/*`
   - automated test suite.
 
-## 8. Tech Stack
+## 9. Tech Stack
 
 Current stack in code:
 - Python 3.11
@@ -366,7 +383,7 @@ Planned stack from the broader architecture:
 - eventual eToro OAuth2 and live connector logic
 - possible Rust acceleration layer later
 
-## 9. Database Behavior
+## 10. Database Behavior
 
 The app supports two main database modes.
 
@@ -397,7 +414,7 @@ Priority:
 2. Built MySQL URL if `MYSQL_HOST` is defined.
 3. SQLite fallback otherwise.
 
-## 10. Data Model
+## 11. Data Model
 
 The current domain model is built around portfolio monitoring.
 
@@ -507,7 +524,7 @@ Fields:
 - `status`
 - `created_at`
 
-## 11. Authentication
+## 12. Authentication
 
 Authentication is bearer-token based.
 
@@ -533,7 +550,7 @@ Authorization: Bearer <token>
 
 The viewer expects the same token.
 
-## 12. Core API Endpoints
+## 13. Core API Endpoints
 
 This is the practical API you currently interact with.
 
@@ -633,7 +650,7 @@ This is the practical API you currently interact with.
 
 These exist as future-facing integration placeholders. They are not yet full live eToro sync.
 
-## 13. Example Usage Flow
+## 14. Example Usage Flow
 
 This is the simplest mental model for normal usage.
 
@@ -698,7 +715,7 @@ curl -X POST http://127.0.0.1:8000/instrument-price-snapshots \
 http://127.0.0.1:8000/viewer?token=<token>
 ```
 
-## 14. Demo Data Seeded By The Launcher
+## 15. Demo Data Seeded By The Launcher
 
 If the app detects an empty portfolio, `run_app.sh` seeds demo data.
 
@@ -712,7 +729,7 @@ It currently inserts:
 
 This is why the viewer shows meaningful curves immediately after launch.
 
-## 15. Running Without The Launcher
+## 16. Running Without The Launcher
 
 If you want to run manually:
 
@@ -730,7 +747,7 @@ Notes:
 - `main.py` exists as a compatibility entrypoint.
 - `src.main` is the real application module.
 
-## 16. Dependency Auto-Install Helper
+## 17. Dependency Auto-Install Helper
 
 There is an internal helper in `src/core/security.py` called `ensure_python_packages()`.
 
@@ -753,7 +770,7 @@ Important constraint:
 - this is intended for local scripts and bootstrap flows,
 - it is not meant to be exposed as a public remote API feature.
 
-## 17. Testing
+## 18. Testing
 
 The repository currently includes automated tests for:
 - auth flow,
@@ -777,7 +794,7 @@ At the time of this README update, the suite passes with:
 - `31 passed`
 - `100%` coverage for `src`
 
-## 18. SQLAdmin
+## 19. SQLAdmin
 
 SQLAdmin is mounted into the app for internal inspection.
 
@@ -798,7 +815,7 @@ http://127.0.0.1:8000/admin
 
 This is currently an internal convenience tool, not a finished product UI.
 
-## 19. Troubleshooting
+## 20. Troubleshooting
 
 ### The window opens and closes immediately
 
@@ -871,7 +888,7 @@ MYSQL_DATABASE=etoro_assets \
 
 Or provide a complete `DATABASE_URL`.
 
-## 20. Security Notes
+## 21. Security Notes
 
 Current security posture is development-oriented.
 
@@ -886,7 +903,7 @@ This is acceptable for local personal use.
 
 It is not yet a production-grade security posture.
 
-## 21. Limitations
+## 22. Limitations
 
 Current limitations include:
 - no real broker sync,
@@ -900,7 +917,7 @@ Current limitations include:
 - no migrations applied yet via Alembic workflows,
 - no finalized frontend product.
 
-## 22. Recommended Next Steps
+## 23. Recommended Next Steps
 
 If you want to keep pushing this project, the highest-value next steps are:
 
@@ -925,7 +942,7 @@ If you want to keep pushing this project, the highest-value next steps are:
 5. Add a polished frontend.
    - The current viewer works, but it is a utility UI, not the final product.
 
-## 23. Governance Files
+## 24. Governance Files
 
 This repository also includes project-governance files:
 - `PLAN.md`
@@ -940,7 +957,7 @@ This repository also includes project-governance files:
 
 These exist to keep the project state explicit and machine-readable.
 
-## 24. Summary
+## 25. Summary
 
 MagnetarArgus is currently best understood as:
 

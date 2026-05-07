@@ -1,0 +1,219 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  color: #f3efe7;
+  font-family: "Space Grotesk", "IBM Plex Sans", "Avenir Next", sans-serif;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  background:
+    radial-gradient(circle at top left, rgba(136, 84, 255, 0.2), transparent 26%),
+    radial-gradient(circle at bottom right, rgba(15, 149, 117, 0.16), transparent 28%),
+    #071019;
+}
+
+.light-mode {
+  color: #162230;
+  background:
+    radial-gradient(circle at top left, rgba(147, 95, 255, 0.12), transparent 26%),
+    radial-gradient(circle at bottom right, rgba(0, 162, 122, 0.12), transparent 28%),
+    #f7f4ef;
+}
+
+.auth-shell {
+  min-height: 100vh;
+  color: #f3efe7;
+  background:
+    radial-gradient(circle at top left, rgba(136, 84, 255, 0.2), transparent 26%),
+    radial-gradient(circle at bottom right, rgba(15, 149, 117, 0.16), transparent 28%),
+    #071019;
+}
+
+.auth-shell.light-mode {
+  color: #162230;
+  background:
+    radial-gradient(circle at top left, rgba(147, 95, 255, 0.12), transparent 26%),
+    radial-gradient(circle at bottom right, rgba(0, 162, 122, 0.12), transparent 28%),
+    #f7f4ef;
+}
+
+.sidebar {
+  border-right: 1px solid rgba(229, 222, 209, 0.08);
+  background: rgba(6, 11, 18, 0.82);
+  backdrop-filter: blur(22px);
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.light-mode .sidebar {
+  background: rgba(255, 250, 244, 0.82);
+  border-right-color: rgba(22, 34, 48, 0.08);
+}
+
+.brand {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(123, 60, 255, 0.14), rgba(22, 182, 122, 0.16));
+  border: 1px solid rgba(147, 95, 255, 0.28);
+  color: #f7b936;
+  font-size: 1.25rem;
+  box-shadow: 0 12px 30px rgba(10, 10, 22, 0.35);
+}
+
+.brand h1,
+.brand p,
+.nav-label,
+.nav-section a,
+.sidebar-note p,
+.theme-button {
+  margin: 0;
+}
+
+.eyebrow,
+.nav-label {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.72rem;
+  color: rgba(224, 217, 203, 0.6);
+}
+
+.light-mode .eyebrow,
+.light-mode .nav-label {
+  color: rgba(22, 34, 48, 0.58);
+}
+
+.brand h1 {
+  font-size: 1.55rem;
+}
+
+.nav-section {
+  display: grid;
+  gap: 8px;
+}
+
+.nav-section a {
+  color: inherit;
+  text-decoration: none;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(229, 222, 209, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  transition: 180ms ease;
+  font-size: 0.94rem;
+}
+
+.light-mode .nav-section a {
+  border-color: rgba(22, 34, 48, 0.08);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.nav-section a:hover,
+.nav-section a.active {
+  transform: none;
+  border-color: rgba(146, 98, 255, 0.46);
+  background: linear-gradient(90deg, rgba(123, 60, 255, 0.28), rgba(123, 60, 255, 0.12));
+  box-shadow: inset 0 0 0 1px rgba(170, 130, 255, 0.08);
+}
+
+.sidebar-note {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(229, 222, 209, 0.08);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.light-mode .sidebar-note {
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(22, 34, 48, 0.08);
+}
+
+.theme-button {
+  border: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  color: inherit;
+  background: linear-gradient(135deg, rgba(123, 60, 255, 0.92), rgba(87, 56, 194, 0.92));
+  font: inherit;
+  cursor: pointer;
+}
+
+.operator-card {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(229, 222, 209, 0.08);
+}
+
+.light-mode .operator-card {
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(22, 34, 48, 0.08);
+}
+
+.operator-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(123, 60, 255, 0.34), rgba(73, 116, 255, 0.2));
+  font-weight: 700;
+}
+
+.operator-copy {
+  display: grid;
+}
+
+.operator-copy strong,
+.operator-copy span {
+  margin: 0;
+}
+
+.operator-copy span {
+  font-size: 0.83rem;
+  color: rgba(224, 217, 203, 0.6);
+}
+
+.light-mode .operator-copy span {
+  color: rgba(22, 34, 48, 0.58);
+}
+
+.workspace-shell {
+  min-width: 0;
+}
+
+@media (max-width: 1080px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid rgba(229, 222, 209, 0.08);
+  }
+
+  .light-mode .sidebar {
+    border-bottom-color: rgba(22, 34, 48, 0.08);
+  }
+}

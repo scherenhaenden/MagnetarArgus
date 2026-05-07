@@ -1,0 +1,74 @@
+<section class="login-page">
+  <div class="login-panel">
+    <div class="brand-lockup">
+      <div class="brand-mark">✦</div>
+      <div>
+        <p class="eyebrow">Hybrid Python + Angular entrypoint</p>
+        <h1>MagnetarArgus Login</h1>
+      </div>
+    </div>
+
+    <div class="intro-copy">
+      <h2>Authenticate into the local portfolio cockpit.</h2>
+      <p>
+        This route talks directly to the FastAPI auth endpoints. Use it when Angular owns the richer interface, while Python remains the source of truth.
+      </p>
+    </div>
+
+    <div class="form-grid">
+      <label>
+        <span>API Base URL</span>
+        <input [ngModel]="apiBaseUrl()" (ngModelChange)="apiBaseUrl.set($event)" placeholder="http://127.0.0.1:8000" />
+      </label>
+
+      <label>
+        <span>Username</span>
+        <input [ngModel]="username()" (ngModelChange)="username.set($event)" placeholder="demo" />
+      </label>
+
+      <label>
+        <span>Email</span>
+        <input [ngModel]="email()" (ngModelChange)="email.set($event)" placeholder="demo@example.com" />
+      </label>
+
+      <label>
+        <span>Password</span>
+        <input type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" placeholder="demo12345" />
+      </label>
+    </div>
+
+    <div class="action-row">
+      <button type="button" class="primary" (click)="login()" [disabled]="loading()">
+        {{ loading() ? 'Working...' : 'Login' }}
+      </button>
+      <button type="button" class="secondary" (click)="createUser()" [disabled]="loading()">
+        Bootstrap User
+      </button>
+      <a routerLink="/portfolio">Skip to Portfolio</a>
+    </div>
+
+    <div class="status-panel">
+      <strong>Status</strong>
+      <p>{{ status() }}</p>
+      <p class="error" *ngIf="error()">{{ error() }}</p>
+    </div>
+
+    <div class="reference-grid">
+      <article>
+        <span>Primary launcher</span>
+        <strong>`./start.command`</strong>
+        <p>Starts FastAPI, seeds demo data, and opens the Python viewer.</p>
+      </article>
+      <article>
+        <span>Angular role</span>
+        <strong>Promoted rich views</strong>
+        <p>Use Angular when widgets, layouts, and interactions outgrow the Python POC surface.</p>
+      </article>
+      <article>
+        <span>eToro docs</span>
+        <strong>Manual-backed work</strong>
+        <p>Connector tasks are grounded in the local eToro manual set and MCP notes, not guesswork.</p>
+      </article>
+    </div>
+  </div>
+</section>

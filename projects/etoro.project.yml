@@ -1,9 +1,10 @@
 metadata:
   name: "MagnetarArgus"
   description: "eToro asset tracker with FastAPI, SQLModel, SQLAdmin, and MySQL-ready configuration"
+  version: "0.2.0"
   start_date: "2026-05-06"
   status: "in_progress"
-  branch: "feature/asset-tracker-foundation"
+  branch: "feature/angular-widget-poc"
 
 stakeholders:
   - name: "Edward Flores"
@@ -35,6 +36,21 @@ tasks:
   - id: "task-105"
     title: "Portfolio Monitor Foundation"
     state: "in_progress"
+  - id: "task-106"
+    title: "Angular Widget POC"
+    state: "in_progress"
+  - id: "task-107"
+    title: "Angular Login Route"
+    state: "done"
+  - id: "task-108"
+    title: "Profile-Driven Widget Layouts"
+    state: "planned"
+  - id: "task-201"
+    title: "eToro OAuth2 Handshake"
+    state: "planned"
+  - id: "task-202"
+    title: "eToro API Manual Assimilation"
+    state: "done"
 
 risks:
   - description: "eToro API rate limiting"

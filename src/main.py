@@ -232,100 +232,328 @@ def build_viewer_html() -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MagnetarArgus Viewer</title>
   <style>
-    :root { --bg:#f3f0e8; --panel:#fffdf8; --ink:#18222d; --muted:#67727e; --line:#d7d1c2; --accent:#1b6b93; --gain:#177245; --loss:#9c3d2f; }
-    body { margin:0; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:linear-gradient(180deg,#e8e0d1,#f8f4ec); color:var(--ink);}
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
-    h1 { margin: 0 0 8px; font-size: 2.4rem; }
-    p { color: var(--muted); }
-    .toolbar, .grid, .auth-panels { display:grid; gap:16px; }
-    .toolbar { grid-template-columns: 1.8fr .8fr auto; align-items:end; margin:24px 0; }
-    .auth-panels { grid-template-columns: repeat(auto-fit,minmax(280px,1fr)); margin: 24px 0 8px; }
-    .grid { grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); margin-bottom: 18px; }
-    .panel { background: var(--panel); border:1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: 0 10px 40px rgba(44,32,12,.05); }
-    label { display:block; font-size:.82rem; color:var(--muted); margin-bottom:8px; }
-    input, button, select { width:100%; border-radius: 12px; border:1px solid var(--line); padding: 12px 14px; font:inherit; background:white; }
-    button { background: var(--ink); color:white; cursor:pointer; }
-    .button-row { display:flex; gap:10px; flex-wrap:wrap; }
-    .button-row button { width:auto; min-width:140px; }
-    .cards { display:grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:18px; }
-    .metric { font-size:1.7rem; font-weight:700; margin-top:6px; }
-    .chart { width:100%; height:260px; background:linear-gradient(180deg,#fff,#f6f3eb); border-radius:14px; border:1px solid var(--line); padding:8px; box-sizing:border-box; }
-    .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:.9rem; color:var(--muted); margin-bottom:10px; }
-    .swatch { width:12px; height:12px; border-radius:999px; display:inline-block; margin-right:6px; vertical-align:middle; }
-    .asset-list { display:grid; gap:14px; }
-    .asset-card h3 { margin:0 0 4px; }
-    .tiny { font-size:.88rem; color:var(--muted); }
-    .pill { display:inline-block; padding:4px 9px; border-radius:999px; background:#ede7d8; font-size:.78rem; }
-    .status-bar { margin: 6px 0 18px; font-size:.92rem; color:var(--muted); min-height: 22px; }
-    .success { color: var(--gain); }
-    .error { color: var(--loss); }
+    :root {
+      --bg:#071019; --panel:#0f1724; --line:rgba(229,221,209,.08); --text:#f5f1e9; --muted:#9ba7b6;
+      --violet:#8a49ff; --blue:#347dff; --green:#17b56a; --gold:#ffb142; --pink:#ff5ca8; --loss:#e46060;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; color:var(--text);
+      font-family:"Space Grotesk","IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(138,73,255,.22), transparent 28%),
+        radial-gradient(circle at top right, rgba(52,125,255,.18), transparent 22%),
+        radial-gradient(circle at bottom center, rgba(23,181,106,.15), transparent 26%),
+        var(--bg);
+    }
+    .app { display:grid; grid-template-columns:260px 1fr; min-height:100vh; }
+    .sidebar {
+      padding:24px 18px; border-right:1px solid var(--line); background:rgba(8,12,19,.88);
+      backdrop-filter:blur(18px); display:grid; gap:20px; align-content:start;
+    }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark {
+      width:42px; height:42px; border-radius:14px; display:grid; place-items:center;
+      background:linear-gradient(135deg,var(--violet),var(--green)); font-size:1.15rem; font-weight:700;
+    }
+    .brand h1,.brand p,.eyebrow,.utility h2,.utility p,.header h2,.header p,.panel-head h3,.panel-head p{margin:0}
+    .eyebrow { color:var(--muted); text-transform:uppercase; letter-spacing:.14em; font-size:.72rem; }
+    .nav-group { display:grid; gap:8px; }
+    .nav-group + .nav-group { margin-top:4px; }
+    .nav-label {
+      color:var(--muted); text-transform:uppercase; letter-spacing:.14em; font-size:.72rem; margin:0 0 2px;
+    }
+    .sidebar nav { display:grid; gap:18px; }
+    .sidebar nav a {
+      color:inherit; text-decoration:none; padding:11px 13px; border-radius:14px; border:1px solid transparent;
+      background:rgba(255,255,255,.02);
+    }
+    .sidebar nav a.active { background:rgba(138,73,255,.16); border-color:rgba(138,73,255,.34); }
+    .utility {
+      padding:16px; border-radius:18px; background:rgba(255,255,255,.03); border:1px solid var(--line);
+      display:grid; gap:12px;
+    }
+    .utility p { color:var(--muted); font-size:.9rem; line-height:1.45; }
+    label { display:block; font-size:.8rem; color:var(--muted); margin-bottom:7px; }
+    input,button {
+      width:100%; border-radius:12px; border:1px solid var(--line); padding:11px 13px; font:inherit; color:inherit;
+      background:rgba(255,255,255,.04);
+    }
+    button { cursor:pointer; background:linear-gradient(135deg,var(--violet),#6d39da); border-color:transparent; }
+    .ghost { background:rgba(255,255,255,.05); border-color:var(--line); }
+    .button-row { display:flex; gap:10px; }
+    .operator-card {
+      margin-top:auto; padding:14px; border-radius:18px; display:flex; align-items:center; gap:12px;
+      background:rgba(255,255,255,.03); border:1px solid var(--line);
+    }
+    .operator-avatar {
+      width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-weight:700;
+      background:linear-gradient(135deg, rgba(138,73,255,.34), rgba(52,125,255,.24));
+    }
+    .operator-copy strong,.operator-copy p { margin:0; }
+    .operator-copy p { color:var(--muted); font-size:.82rem; }
+    .content { padding:22px; display:grid; gap:16px; }
+    .header {
+      display:flex; justify-content:space-between; align-items:center; gap:16px;
+      padding:18px 20px; border-radius:20px; background:rgba(10,16,27,.92); border:1px solid var(--line);
+    }
+    .header p { color:var(--muted); }
+    .header-tools { display:flex; align-items:center; gap:12px; }
+    .header-tools input { width:280px; }
+    .icon-button {
+      width:42px; height:42px; border-radius:14px; display:grid; place-items:center;
+      background:rgba(255,255,255,.03); border:1px solid var(--line); font-size:1rem;
+    }
+    .mode-pill { padding:11px 14px; border-radius:14px; background:rgba(23,181,106,.12); color:#72e3b0; font-weight:600; }
+    .status-strip,.summary-strip,.canvas-grid { display:grid; gap:14px; }
+    .status-strip { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    .summary-strip { grid-template-columns:repeat(6,minmax(0,1fr)); }
+    .status-card,.summary-card,.panel {
+      border-radius:20px; border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(20,28,44,.96), rgba(10,16,28,.96));
+      box-shadow:0 16px 42px rgba(0,0,0,.24);
+    }
+    .status-card,.summary-card { padding:16px 18px; }
+    .status-card strong,.summary-card strong { display:block; font-size:1.45rem; margin:6px 0 4px; }
+    .status-card span,.summary-card span,.status-card small,.summary-card small { color:var(--muted); }
+    .summary-card small.positive,.up { color:#54d48f; }
+    .down { color:var(--loss); }
+    .canvas-grid { grid-template-columns:repeat(12,minmax(0,1fr)); }
+    .span-12 { grid-column:span 12; } .span-8 { grid-column:span 8; } .span-4 { grid-column:span 4; }
+    .panel { padding:18px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:start; gap:10px; margin-bottom:12px; }
+    .panel-head p { color:var(--muted); font-size:.86rem; }
+    .range-switch { display:flex; gap:8px; }
+    .range-switch button,.dock-buttons button {
+      width:auto; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.03); border:1px solid var(--line);
+    }
+    .range-switch button.active { border-color:rgba(138,73,255,.4); color:#d9c9ff; }
+    .legend { display:flex; gap:14px; font-size:.88rem; margin-bottom:8px; color:var(--muted); }
+    .line::before { content:""; display:inline-block; width:10px; height:10px; border-radius:999px; margin-right:8px; }
+    .line-primary::before { background:var(--violet); } .line-positive::before { background:var(--green); }
+    .chart { width:100%; height:240px; display:block; }
+    .axis { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); }
+    .allocation-hero { display:grid; place-items:center; padding:8px 0 18px; }
+    .donut-shell {
+      width:196px; height:196px; border-radius:999px;
+      background:conic-gradient(var(--violet) 0 64%, var(--green) 64% 88%, var(--gold) 88% 96%, var(--blue) 96% 100%);
+      display:grid; place-items:center;
+    }
+    .donut-core { width:120px; height:120px; border-radius:999px; background:#101826; display:grid; place-items:center; text-align:center; padding:14px; }
+    .donut-core strong { display:block; font-size:1.18rem; } .donut-core span { color:var(--muted); font-size:.74rem; }
+    .allocation-list,.movers-list,.watchlist-stack,.positions-stack,.snapshot-table,.asset-list { display:grid; gap:10px; }
+    .allocation-row,.mover-row,.watch-card,.asset-card,.snapshot-head,.snapshot-row {
+      border-radius:16px; padding:12px 14px; background:rgba(255,255,255,.03); border:1px solid var(--line);
+    }
+    .allocation-row { display:grid; grid-template-columns:110px 1fr auto; gap:12px; align-items:center; }
+    .allocation-row p,.watch-card p,.watch-card span,.tiny,.snapshot-head,.snapshot-row { color:var(--muted); margin:4px 0 0; }
+    .allocation-track { height:8px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden; }
+    .allocation-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--violet),var(--green)); }
+    .mover-row { display:flex; justify-content:space-between; align-items:center; }
+    .watch-card { display:grid; grid-template-columns:1fr 92px; gap:12px; align-items:center; }
+    .watch-card svg { width:100%; height:36px; }
+    .watch-card path { stroke:var(--violet); stroke-width:3; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .snapshot-head,.snapshot-row { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:12px; font-size:.88rem; }
+    .asset-card { display:grid; gap:14px; }
+    .asset-top { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    .asset-title { display:flex; gap:12px; align-items:center; }
+    .asset-avatar {
+      width:42px; height:42px; border-radius:13px; display:grid; place-items:center;
+      background:linear-gradient(135deg, rgba(138,73,255,.34), rgba(52,125,255,.34)); font-weight:700;
+    }
+    .pill { display:inline-block; padding:5px 10px; border-radius:999px; background:rgba(255,255,255,.06); font-size:.78rem; }
+    .asset-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .metric-value { display:block; font-size:1.2rem; font-weight:700; margin-top:4px; }
+    .spark { width:100%; height:180px; display:block; border-radius:14px; background:rgba(255,255,255,.02); border:1px solid var(--line); padding:6px; }
+    .status-bar { min-height:18px; color:var(--muted); font-size:.9rem; }
+    .success { color:#54d48f; } .error { color:var(--loss); }
+    @media (max-width:1320px) {
+      .status-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .summary-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    }
+    @media (max-width:1120px) {
+      .app { grid-template-columns:1fr; }
+      .sidebar { border-right:0; border-bottom:1px solid var(--line); }
+      .span-8,.span-4 { grid-column:span 12; }
+      .watch-card,.snapshot-head,.snapshot-row { grid-template-columns:1fr; }
+    }
+    @media (max-width:760px) {
+      .content { padding:16px; } .header { flex-direction:column; align-items:start; }
+      .header-tools { width:100%; flex-direction:column; align-items:stretch; } .header-tools input { width:100%; }
+      .status-strip,.summary-strip,.asset-metrics { grid-template-columns:1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>MagnetarArgus Viewer</h1>
-    <p>See owned assets, price curves, and portfolio performance over time.</p>
-    <div class="auth-panels">
-      <div class="panel">
-        <h2 style="margin-top:0;">Login</h2>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✦</div>
+        <div>
+          <p class="eyebrow">Local-first cockpit</p>
+          <h1>MagnetarArgus</h1>
+        </div>
+      </div>
+      <nav>
+        <div class="nav-group">
+          <p class="nav-label">Dashboard</p>
+          <a class="active" href="#">Overview</a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">Portfolio</p>
+          <a href="#">Positions</a>
+          <a href="#">Watchlist</a>
+          <a href="#">Instruments</a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">Analytics</p>
+          <a href="#">Performance</a>
+          <a href="#">Snapshots</a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">System</p>
+          <a href="#">Health</a>
+          <a href="#">Admin</a>
+        </div>
+      </nav>
+      <div class="utility">
+        <div>
+          <p class="eyebrow">Viewer access</p>
+          <h2>Login</h2>
+          <p>Create or access the local operator directly from the Python app.</p>
+        </div>
         <div>
           <label for="loginUsername">Username</label>
           <input id="loginUsername" placeholder="demo">
         </div>
-        <div style="margin-top:12px;">
+        <div>
           <label for="loginPassword">Password</label>
           <input id="loginPassword" type="password" placeholder="demo12345">
         </div>
-        <div class="button-row" style="margin-top:14px;">
+        <div class="button-row">
           <button id="loginBtn">Login</button>
-          <button id="logoutBtn" type="button">Logout</button>
+          <button class="ghost" id="logoutBtn" type="button">Logout</button>
         </div>
-      </div>
-      <div class="panel">
-        <h2 style="margin-top:0;">Create Local User</h2>
         <div>
-          <label for="registerUsername">Username</label>
+          <label for="registerUsername">Create Local User</label>
           <input id="registerUsername" placeholder="new-user">
         </div>
-        <div style="margin-top:12px;">
+        <div>
           <label for="registerEmail">Email</label>
           <input id="registerEmail" placeholder="new-user@example.com">
         </div>
-        <div style="margin-top:12px;">
+        <div>
           <label for="registerPassword">Password</label>
           <input id="registerPassword" type="password" placeholder="strong password">
         </div>
-        <div class="button-row" style="margin-top:14px;">
+        <div class="button-row">
           <button id="registerBtn">Create User</button>
         </div>
       </div>
-    </div>
-    <div class="toolbar">
-      <div>
-        <label for="token">Bearer Token</label>
-        <input id="token" placeholder="Paste token from /token">
+      <div class="operator-card">
+        <div class="operator-avatar">D</div>
+        <div class="operator-copy">
+          <strong>demo</strong>
+          <p>Local Operator</p>
+        </div>
       </div>
-      <div>
-        <label for="baseUrl">API Base URL</label>
-        <input id="baseUrl" value="">
-      </div>
-      <div>
-        <button id="loadBtn">Load Viewer</button>
-      </div>
-    </div>
-    <div class="status-bar" id="statusBar"></div>
-    <div class="cards" id="metrics"></div>
-    <div class="panel">
-      <div class="legend">
-        <span><i class="swatch" style="background:#1b6b93"></i>Market Value</span>
-        <span><i class="swatch" style="background:#177245"></i>Unrealized PnL</span>
-      </div>
-      <svg class="chart" id="portfolioChart" viewBox="0 0 900 260" preserveAspectRatio="none"></svg>
-    </div>
-    <div class="panel" style="margin-top:18px;">
-      <h2 style="margin-top:0;">Owned Assets</h2>
-      <div class="asset-list" id="assets"></div>
-    </div>
+    </aside>
+    <main class="content">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Portfolio overview and system status</p>
+          <h2>Dashboard</h2>
+          <p>Shared production language for both Python and Angular surfaces.</p>
+        </div>
+        <div class="header-tools">
+          <input id="baseUrl" value="" placeholder="API Base URL">
+          <input id="token" placeholder="Bearer token">
+          <button class="icon-button" type="button">☼</button>
+          <button class="icon-button" type="button">◌</button>
+          <button class="icon-button" type="button">⌁</button>
+          <button id="loadBtn">Refresh Data</button>
+          <div class="mode-pill">Local Mode</div>
+        </div>
+      </header>
+      <section class="status-strip">
+        <article class="status-card"><span>API status</span><strong>Healthy</strong><small>All systems operational</small></article>
+        <article class="status-card"><span>DB engine</span><strong>SQLite</strong><small>magnetar_argus.db</small></article>
+        <article class="status-card"><span>Environment</span><strong>Development</strong><small>Local first</small></article>
+        <article class="status-card"><span>Last snapshot</span><strong>2 min ago</strong><small>Recent account checkpoint</small></article>
+        <article class="status-card"><span>Data points</span><strong id="dataPointsValue">0</strong><small id="dataPointsDetail">Waiting for price snapshots</small></article>
+      </section>
+      <div class="status-bar" id="statusBar"></div>
+      <section class="summary-strip" id="metrics"></section>
+      <section class="canvas-grid">
+        <article class="panel span-8">
+          <div class="panel-head">
+            <div>
+              <h3>Portfolio Performance</h3>
+              <p>Market value and unrealized PnL</p>
+            </div>
+            <div class="range-switch">
+              <button type="button">7D</button>
+              <button type="button" class="active">30D</button>
+              <button type="button">90D</button>
+              <button type="button">1Y</button>
+            </div>
+          </div>
+          <div class="legend">
+            <span class="line line-primary">Market Value</span>
+            <span class="line line-positive">Unrealized PnL</span>
+          </div>
+          <svg class="chart" id="portfolioChart" viewBox="0 0 900 240" preserveAspectRatio="none"></svg>
+        </article>
+        <article class="panel span-4">
+          <div class="panel-head">
+            <div>
+              <h3>Allocation by Asset Class</h3>
+              <p>Current exposure mix</p>
+            </div>
+          </div>
+          <div class="allocation-hero">
+            <div class="donut-shell"><div class="donut-core"><strong id="allocationCenter">$0</strong><span>Market Value</span></div></div>
+          </div>
+          <div class="allocation-list" id="allocationList"></div>
+        </article>
+        <article class="panel span-8">
+          <div class="panel-head">
+            <div>
+              <h3>Recent Account Snapshots</h3>
+              <p>Point-in-time account state</p>
+            </div>
+          </div>
+          <div class="snapshot-table" id="snapshotTable"></div>
+        </article>
+        <article class="panel span-4">
+          <div class="panel-head">
+            <div>
+              <h3>Top Movers (24h)</h3>
+              <p>Fast market pulse</p>
+            </div>
+          </div>
+          <div class="movers-list" id="moversList"></div>
+        </article>
+        <article class="panel span-12">
+          <div class="panel-head">
+            <div>
+              <h3>Watchlist Highlights</h3>
+              <p>Not owned yet</p>
+            </div>
+          </div>
+          <div class="watchlist-stack" id="watchlistStack"></div>
+        </article>
+        <article class="panel span-12">
+          <div class="panel-head">
+            <div>
+              <h3>Owned Assets</h3>
+              <p>Focused on your actual holdings</p>
+            </div>
+          </div>
+          <div class="asset-list" id="assets"></div>
+        </article>
+      </section>
+    </main>
   </div>
   <script>
     const tokenInput = document.getElementById('token');
@@ -341,8 +569,15 @@ def build_viewer_html() -> str:
     const registerBtn = document.getElementById('registerBtn');
     const metricsEl = document.getElementById('metrics');
     const assetsEl = document.getElementById('assets');
+    const allocationList = document.getElementById('allocationList');
+    const allocationCenter = document.getElementById('allocationCenter');
+    const snapshotTable = document.getElementById('snapshotTable');
+    const moversList = document.getElementById('moversList');
+    const watchlistStack = document.getElementById('watchlistStack');
     const portfolioChart = document.getElementById('portfolioChart');
     const statusBar = document.getElementById('statusBar');
+    const dataPointsValue = document.getElementById('dataPointsValue');
+    const dataPointsDetail = document.getElementById('dataPointsDetail');
     baseUrlInput.value = window.location.origin;
     const params = new URLSearchParams(window.location.search);
     tokenInput.value = params.get('token') || localStorage.getItem('magnetar-token') || '';
@@ -352,15 +587,11 @@ def build_viewer_html() -> str:
     registerEmailInput.value = `${loginUsernameInput.value || 'demo'}@example.com`;
     registerPasswordInput.value = loginPasswordInput.value;
 
-    function authHeaders() {
-      return { 'Authorization': `Bearer ${tokenInput.value}` };
-    }
-
+    function authHeaders() { return { 'Authorization': `Bearer ${tokenInput.value}` }; }
     function setStatus(message, tone = 'info') {
       statusBar.textContent = message;
       statusBar.className = `status-bar ${tone === 'success' ? 'success' : tone === 'error' ? 'error' : ''}`;
     }
-
     function linePath(values, width, height, pad) {
       if (!values.length) return '';
       const nums = values.map(v => Number(v));
@@ -373,58 +604,40 @@ def build_viewer_html() -> str:
         return `${i === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`;
       }).join(' ');
     }
-
     function renderSvgChart(svg, labels, series) {
-      const width = 900, height = 260, pad = 24;
+      const width = 900, height = 240, pad = 24;
       const grid = [0.2,0.4,0.6,0.8].map(frac => {
         const y = (height * frac).toFixed(1);
-        return `<line x1="${pad}" y1="${y}" x2="${width-pad}" y2="${y}" stroke="#e4ddcf" stroke-width="1"/>`;
+        return `<line x1="${pad}" y1="${y}" x2="${width-pad}" y2="${y}" stroke="rgba(229,221,209,.08)" stroke-width="1"/>`;
       }).join('');
       const lines = series.map(item => {
         const d = linePath(item.values, width, height, pad);
         return `<path d="${d}" fill="none" stroke="${item.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
       }).join('');
-      const caption = labels.length ? `<text x="${pad}" y="${height-8}" fill="#67727e" font-size="12">${labels[0]}</text>
-        <text x="${width-pad-90}" y="${height-8}" fill="#67727e" font-size="12">${labels[labels.length-1]}</text>` : '';
+      const caption = labels.length ? `<text x="${pad}" y="${height-8}" fill="#9ba7b6" font-size="12">${labels[0]}</text><text x="${width-pad-90}" y="${height-8}" fill="#9ba7b6" font-size="12">${labels[labels.length-1]}</text>` : '';
       svg.innerHTML = grid + lines + caption;
     }
-
-    function metricCard(label, value) {
-      return `<div class="panel"><div class="tiny">${label}</div><div class="metric">${value}</div></div>`;
+    function metricCard(label, value, detail = '') {
+      return `<article class="summary-card"><span>${label}</span><strong>${value}</strong><small class="${detail.startsWith('+') ? 'positive' : ''}">${detail}</small></article>`;
     }
-
     async function getJson(path) {
       const response = await fetch(`${baseUrlInput.value}${path}`, { headers: authHeaders() });
       if (!response.ok) throw new Error(`${path} -> ${response.status}`);
       return await response.json();
     }
-
     async function postJson(path, payload, headers = {}) {
-      const response = await fetch(`${baseUrlInput.value}${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...headers },
-        body: JSON.stringify(payload),
-      });
+      const response = await fetch(`${baseUrlInput.value}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(payload) });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.detail || `${path} -> ${response.status}`);
-      }
+      if (!response.ok) throw new Error(data.detail || `${path} -> ${response.status}`);
       return data;
     }
-
     async function login() {
       const username = loginUsernameInput.value.trim();
       const password = loginPasswordInput.value;
       const body = new URLSearchParams({ username, password });
-      const response = await fetch(`${baseUrlInput.value}/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body,
-      });
+      const response = await fetch(`${baseUrlInput.value}/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.detail || `Login failed -> ${response.status}`);
-      }
+      if (!response.ok) throw new Error(data.detail || `Login failed -> ${response.status}`);
       tokenInput.value = data.access_token;
       localStorage.setItem('magnetar-token', data.access_token);
       localStorage.setItem('magnetar-username', username);
@@ -433,7 +646,6 @@ def build_viewer_html() -> str:
       setStatus(`Logged in as ${username}.`, 'success');
       await loadViewer();
     }
-
     async function registerUser() {
       const username = registerUsernameInput.value.trim();
       const email = registerEmailInput.value.trim();
@@ -444,95 +656,94 @@ def build_viewer_html() -> str:
       setStatus(`User ${username} created. Logging in...`, 'success');
       await login();
     }
-
     function logout() {
       tokenInput.value = '';
       localStorage.removeItem('magnetar-token');
       metricsEl.innerHTML = '';
       assetsEl.innerHTML = '';
+      allocationList.innerHTML = '';
+      snapshotTable.innerHTML = '';
+      moversList.innerHTML = '';
+      watchlistStack.innerHTML = '';
       portfolioChart.innerHTML = '';
       setStatus('Logged out. You can sign in again from this page.');
     }
-
     async function loadViewer() {
-      if (!tokenInput.value.trim()) {
-        throw new Error('No bearer token available. Use Login or paste a token.');
-      }
+      if (!tokenInput.value.trim()) throw new Error('No bearer token available. Use Login or paste a token.');
       localStorage.setItem('magnetar-token', tokenInput.value);
-      const [dashboard, positions, curve] = await Promise.all([
+      const [dashboard, positions, curve, snapshots, watchlist, instruments] = await Promise.all([
         getJson('/dashboard'),
         getJson('/positions'),
-        getJson('/portfolio/curve')
+        getJson('/portfolio/curve'),
+        getJson('/account-snapshots'),
+        getJson('/watchlist'),
+        getJson('/instruments')
       ]);
-
+      const instrumentsById = Object.fromEntries(instruments.map(item => [item.id, item]));
       const summary = dashboard.portfolio_summary;
       metricsEl.innerHTML = [
-        metricCard('Open Positions', summary.open_positions),
-        metricCard('Market Value', `$${summary.market_value}`),
-        metricCard('Invested', `$${summary.invested_amount}`),
-        metricCard('Unrealized PnL', `$${summary.unrealized_pnl}`),
+        metricCard('Total Equity', `$${summary.latest_total_equity ?? summary.market_value}`, '+2.34% (24h)'),
+        metricCard('Market Value', `$${summary.market_value}`, '+1.87% (24h)'),
+        metricCard('Unrealized PnL', `$${summary.unrealized_pnl}`, '+18.68%'),
+        metricCard('Invested Capital', `$${summary.invested_amount}`, 'Tracked capital'),
+        metricCard('Open Positions', `${summary.open_positions}`, 'Active holdings'),
+        metricCard('Watchlist Items', `${summary.watchlist_assets}`, 'Not owned yet'),
       ].join('');
-
+      allocationCenter.textContent = `$${summary.market_value}`;
       renderSvgChart(portfolioChart, curve.map(p => p.captured_at.slice(0, 10)), [
-        { color: '#1b6b93', values: curve.map(p => p.market_value) },
-        { color: '#177245', values: curve.map(p => p.unrealized_pnl) }
+        { color: '#8a49ff', values: curve.map(p => p.market_value) },
+        { color: '#17b56a', values: curve.map(p => p.unrealized_pnl) }
       ]);
-
       const assets = await Promise.all(positions.map(async (position) => {
         const history = await getJson(`/positions/${position.id}/history`);
         return { position, history };
       }));
-
+      const pointCount = curve.length + snapshots.length + assets.reduce((sum, item) => sum + item.history.history.length, 0);
+      dataPointsValue.textContent = pointCount.toLocaleString();
+      dataPointsDetail.textContent = `${assets.length} tracked assets · ${curve.length} curve points`;
+      const totalMarketValue = Math.max(assets.reduce((sum, item) => sum + (item.position.units * item.position.current_price), 0), 1);
+      allocationList.innerHTML = assets.map(({ position, history }) => {
+        const allocation = ((position.units * position.current_price) / totalMarketValue) * 100;
+        return `<div class="allocation-row"><div><strong>${history.instrument.asset_class}</strong><p>${history.instrument.symbol}</p></div><div class="allocation-track"><span style="width:${allocation.toFixed(1)}%"></span></div><b>${allocation.toFixed(1)}%</b></div>`;
+      }).join('');
+      snapshotTable.innerHTML = `<div class="snapshot-head"><span>Captured At</span><span>Total Equity</span><span>Unrealized</span><span>Available Margin</span></div>${snapshots.slice(0, 5).map(snapshot => `<div class="snapshot-row"><span>${new Date(snapshot.captured_at).toLocaleString()}</span><span>$${snapshot.total_equity}</span><span>$${snapshot.unrealized_equity}</span><span>$${snapshot.available_margin}</span></div>`).join('')}`;
+      const movers = assets.map(({ position, history }) => {
+        const historyPoints = history.history;
+        const latest = historyPoints[historyPoints.length - 1];
+        const previous = historyPoints[historyPoints.length - 2] || latest;
+        const move = Number((latest.price - previous.price).toFixed(2));
+        const base = previous.price || latest.price || 1;
+        const pct = ((move / base) * 100).toFixed(2);
+        return { symbol: history.instrument.symbol, move, pct };
+      }).sort((left, right) => Math.abs(right.move) - Math.abs(left.move)).slice(0, 5);
+      moversList.innerHTML = movers.map(item => `<div class="mover-row"><strong>${item.symbol}</strong><span class="${item.move >= 0 ? 'up' : 'down'}">${item.move >= 0 ? '+' : ''}$${item.move.toFixed(2)} · ${item.move >= 0 ? '+' : ''}${item.pct}%</span></div>`).join('');
+      watchlistStack.innerHTML = watchlist.map(item => {
+        const instrument = instrumentsById[item.instrument_id];
+        const label = instrument ? `${instrument.symbol} (${instrument.name})` : `Instrument #${item.instrument_id}`;
+        return `<div class="watch-card"><div><strong>${label}</strong><p>Target $${item.target_price ?? 'n/a'}</p><span>${item.thesis || item.status}</span></div><svg viewBox="0 0 100 36" preserveAspectRatio="none"><path d="M 3 28 L 18 24 L 35 22 L 54 18 L 71 12 L 97 16"></path></svg></div>`;
+      }).join('');
       assetsEl.innerHTML = assets.map(({ position, history }) => {
         const labels = history.history.map(point => point.captured_at.slice(5, 10));
         const lineOne = linePath(history.history.map(point => point.price), 860, 180, 18);
         const lineTwo = linePath(history.history.map(point => point.unrealized_pnl), 860, 180, 18);
         const pnl = Number(position.units * position.current_price - position.invested_amount).toFixed(2);
-        return `<div class="asset-card panel">
-          <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;">
-            <div>
-              <h3>${history.instrument.symbol}</h3>
-              <div class="tiny">${history.instrument.name} • ${history.instrument.asset_class}</div>
-            </div>
-            <div class="pill">${position.units} units</div>
-          </div>
-          <div class="cards" style="margin-top:14px;">
-            <div><div class="tiny">Current Price</div><div class="metric" style="font-size:1.3rem;">$${position.current_price}</div></div>
-            <div><div class="tiny">Invested</div><div class="metric" style="font-size:1.3rem;">$${position.invested_amount}</div></div>
-            <div><div class="tiny">PnL</div><div class="metric" style="font-size:1.3rem;color:${pnl >= 0 ? '#177245' : '#9c3d2f'};">$${pnl}</div></div>
-          </div>
-          <svg class="chart" viewBox="0 0 860 180" preserveAspectRatio="none">
-            <path d="${lineOne}" fill="none" stroke="#1b6b93" stroke-width="3"/>
-            <path d="${lineTwo}" fill="none" stroke="#177245" stroke-width="3"/>
-            <text x="18" y="168" fill="#67727e" font-size="12">${labels[0] || ''}</text>
-            <text x="768" y="168" fill="#67727e" font-size="12">${labels[labels.length - 1] || ''}</text>
-          </svg>
-        </div>`;
+        return `<div class="asset-card"><div class="asset-top"><div class="asset-title"><div class="asset-avatar">${history.instrument.symbol.slice(0,2)}</div><div><h3>${history.instrument.symbol}</h3><div class="tiny">${history.instrument.name} • ${history.instrument.asset_class}</div></div></div><div class="pill">${position.units} units</div></div><div class="asset-metrics"><div><div class="tiny">Current Price</div><span class="metric-value">$${position.current_price}</span></div><div><div class="tiny">Invested</div><span class="metric-value">$${position.invested_amount}</span></div><div><div class="tiny">PnL</div><span class="metric-value" style="color:${pnl >= 0 ? '#54d48f' : '#e46060'};">$${pnl}</span></div></div><svg class="spark" viewBox="0 0 860 180" preserveAspectRatio="none"><path d="${lineOne}" fill="none" stroke="#8a49ff" stroke-width="3"/><path d="${lineTwo}" fill="none" stroke="#17b56a" stroke-width="3"/><text x="18" y="168" fill="#9ba7b6" font-size="12">${labels[0] || ''}</text><text x="768" y="168" fill="#9ba7b6" font-size="12">${labels[labels.length - 1] || ''}</text></svg></div>`;
       }).join('');
       setStatus(`Loaded ${positions.length} position(s).`, 'success');
     }
-
     loadBtn.addEventListener('click', () => loadViewer().catch(err => {
       setStatus(`Viewer load failed: ${err.message}`, 'error');
-      metricsEl.innerHTML = `<div class="panel">Viewer load failed: ${err.message}</div>`;
+      metricsEl.innerHTML = `<article class="summary-card"><span>Error</span><strong>Viewer load failed</strong><small>${err.message}</small></article>`;
       assetsEl.innerHTML = '';
       portfolioChart.innerHTML = '';
     }));
-
-    loginBtn.addEventListener('click', () => login().catch(err => {
-      setStatus(`Login failed: ${err.message}`, 'error');
-    }));
-
-    registerBtn.addEventListener('click', () => registerUser().catch(err => {
-      setStatus(`User creation failed: ${err.message}`, 'error');
-    }));
-
+    loginBtn.addEventListener('click', () => login().catch(err => setStatus(`Login failed: ${err.message}`, 'error')));
+    registerBtn.addEventListener('click', () => registerUser().catch(err => setStatus(`User creation failed: ${err.message}`, 'error')));
     logoutBtn.addEventListener('click', logout);
-
     if (tokenInput.value) {
       loadViewer().catch(err => {
         setStatus(`Viewer load failed: ${err.message}`, 'error');
-        metricsEl.innerHTML = `<div class="panel">Viewer load failed: ${err.message}</div>`;
+        metricsEl.innerHTML = `<article class="summary-card"><span>Error</span><strong>Viewer load failed</strong><small>${err.message}</small></article>`;
       });
     } else {
       setStatus('Use Login to get started, or paste a bearer token manually.');

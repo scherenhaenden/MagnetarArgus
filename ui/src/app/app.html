@@ -1,0 +1,64 @@
+<div class="auth-shell" [class.light-mode]="!isDark()" *ngIf="!showShell(); else applicationShell">
+  <router-outlet></router-outlet>
+</div>
+
+<ng-template #applicationShell>
+<div class="app-shell" [class.light-mode]="!isDark()">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">✦</div>
+      <div>
+        <p class="eyebrow">Local-first portfolio intelligence</p>
+        <h1>MagnetarArgus</h1>
+      </div>
+    </div>
+
+    <nav class="nav-section">
+      <p class="nav-label">Dashboard</p>
+      <a routerLink="/portfolio" routerLinkActive="active">Overview</a>
+    </nav>
+
+    <nav class="nav-section">
+      <p class="nav-label">Portfolio</p>
+      <a routerLink="/portfolio" routerLinkActive="active">Positions</a>
+      <a routerLink="/portfolio" routerLinkActive="active">Watchlist</a>
+      <a routerLink="/discover" routerLinkActive="active">Instruments</a>
+    </nav>
+
+    <nav class="nav-section">
+      <p class="nav-label">Analytics</p>
+      <a routerLink="/portfolio" routerLinkActive="active">Performance</a>
+      <a routerLink="/portfolio" routerLinkActive="active">Snapshots</a>
+      <a routerLink="/discover" routerLinkActive="active">Discovery Desk</a>
+    </nav>
+
+    <nav class="nav-section">
+      <p class="nav-label">System</p>
+      <a routerLink="/login" routerLinkActive="active">Login</a>
+    </nav>
+
+    <section class="sidebar-note">
+      <p class="nav-label">Widget Strategy</p>
+      <p>
+        Python owns the default product route. Angular owns richer promoted views. Both use the same dashboard language and pluggable widget model.
+      </p>
+    </section>
+
+    <button class="theme-button" type="button" (click)="toggleTheme()">
+      {{ isDark() ? 'Switch to light mode' : 'Switch to dark mode' }}
+    </button>
+
+    <div class="operator-card">
+      <div class="operator-avatar">D</div>
+      <div class="operator-copy">
+        <strong>demo</strong>
+        <span>Local Operator</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="workspace-shell">
+    <router-outlet></router-outlet>
+  </main>
+</div>
+</ng-template>

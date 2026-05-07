@@ -4,6 +4,11 @@
 This document records all significant decisions, state changes, and events in reverse chronological order.
 
 ---
+**Timestamp:** 2026-05-07 22:05 UTC
+**Author:** Codex
+**Entry:** `task-107` changed to `done` and `task-202` changed to `done`. Added Angular `/login` route backed by FastAPI bootstrap and token endpoints, updated planning for profile-driven widgets, and linked the local eToro API manuals plus MCP note into repository documentation.
+
+---
 **Timestamp:** 2026-05-07 20:55 UTC
 **Author:** Codex
 **Entry:** Created branch `feature/viewer-login-flow`. Added one-step launch scripts (`start.command`, `run_app.sh`) and upgraded `/viewer` with in-page user creation, login, token persistence, logout, and auto-load behavior. Verified with the Python test suite at 100% coverage.

@@ -1,0 +1,383 @@
+<section class="page" [class.discover-mode]="mode() === 'discover'">
+  <header class="dashboard-header">
+    <div class="header-copy">
+      <p class="eyebrow">{{ mode() === 'portfolio' ? 'Portfolio overview and system status' : 'Instrument search and discovery workspace' }}</p>
+      <h2>{{ mode() === 'portfolio' ? 'Dashboard' : 'Discovery Desk' }}</h2>
+    </div>
+
+    <div class="header-controls">
+      <div class="searchbar">
+        <input
+          #searchInput
+          type="text"
+          [value]="searchTerm()"
+          (input)="setSearchTerm(searchInput.value)"
+          [placeholder]="mode() === 'portfolio' ? 'Search positions or watchlist...' : 'Search instruments, themes, symbols...'"
+        />
+      </div>
+      <div class="header-icons">
+        <button type="button" class="icon-button">☼</button>
+        <button type="button" class="icon-button">◌</button>
+        <button type="button" class="icon-button">⌁</button>
+      </div>
+      <a class="viewer-link" href="/viewer" target="_blank" rel="noreferrer">Open Viewer</a>
+      <div class="mode-pill">Local Mode</div>
+    </div>
+  </header>
+
+  <section class="status-strip">
+    <article class="status-card">
+      <span class="label">API status</span>
+      <strong>Healthy</strong>
+      <small>All systems operational</small>
+    </article>
+    <article class="status-card">
+      <span class="label">DB engine</span>
+      <strong>SQLite</strong>
+      <small>magnetar_argus.db</small>
+    </article>
+    <article class="status-card">
+      <span class="label">Environment</span>
+      <strong>Development</strong>
+      <small>Local first</small>
+    </article>
+    <article class="status-card">
+      <span class="label">Last snapshot</span>
+      <strong>2 min ago</strong>
+      <small>Recent account checkpoint</small>
+    </article>
+    <article class="status-card">
+      <span class="label">View layer</span>
+      <strong>{{ mode() === 'portfolio' ? 'Personal cockpit' : 'Discovery workspace' }}</strong>
+      <small>Widget composition active</small>
+    </article>
+  </section>
+
+  <section class="summary-strip">
+    <article class="summary-card accent-violet">
+      <span>Total equity</span>
+      <strong>{{ (summary().marketValue + 27110) | currency:'USD':'symbol':'1.0-0' }}</strong>
+      <small>+2.34% (24h)</small>
+    </article>
+    <article class="summary-card accent-blue">
+      <span>Market value</span>
+      <strong>{{ summary().marketValue | currency:'USD':'symbol':'1.0-0' }}</strong>
+      <small>+1.87% (24h)</small>
+    </article>
+    <article class="summary-card accent-green">
+      <span>Unrealized PnL</span>
+      <strong>{{ summary().unrealizedPnl | currency:'USD':'symbol':'1.0-0' }}</strong>
+      <small>+18.68%</small>
+    </article>
+    <article class="summary-card accent-gold">
+      <span>Invested capital</span>
+      <strong>{{ summary().invested | currency:'USD':'symbol':'1.0-0' }}</strong>
+      <small>Tracked capital</small>
+    </article>
+    <article class="summary-card accent-purple">
+      <span>Available margin</span>
+      <strong>$27,110</strong>
+      <small>34.25%</small>
+    </article>
+    <article class="summary-card accent-pink">
+      <span>Watchlist items</span>
+      <strong>{{ summary().activeWatchlist }}</strong>
+      <small>Active</small>
+    </article>
+  </section>
+
+  <section class="canvas-grid" *ngIf="mode() === 'portfolio'; else discoverWorkspace">
+    <article class="panel chart-panel span-8">
+      <div class="panel-head">
+        <div>
+          <h3>Portfolio Performance</h3>
+          <p>Market value and unrealized PnL</p>
+        </div>
+        <div class="range-switch">
+          <button type="button">7D</button>
+          <button type="button" class="active">30D</button>
+          <button type="button">90D</button>
+          <button type="button">1Y</button>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="line line-primary">Market Value</span>
+        <span class="line line-positive">Unrealized PnL</span>
+      </div>
+      <svg class="main-chart" viewBox="0 0 1000 240" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="market-fill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#8a49ff" stop-opacity="0.38"></stop>
+            <stop offset="100%" stop-color="#8a49ff" stop-opacity="0"></stop>
+          </linearGradient>
+          <linearGradient id="pnl-fill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#17b56a" stop-opacity="0.26"></stop>
+            <stop offset="100%" stop-color="#17b56a" stop-opacity="0"></stop>
+          </linearGradient>
+        </defs>
+        <path [attr.d]="marketValueAreaPath()" fill="url(#market-fill)"></path>
+        <path [attr.d]="marketValuePath()" class="stroke-primary" fill="none"></path>
+        <path [attr.d]="pnlAreaPath()" fill="url(#pnl-fill)"></path>
+        <path [attr.d]="pnlPath()" class="stroke-positive" fill="none"></path>
+      </svg>
+      <div class="axis">
+        <span>{{ portfolioHistory[0].date }}</span>
+        <span>{{ portfolioHistory[portfolioHistory.length - 1].date }}</span>
+      </div>
+    </article>
+
+    <article class="panel allocation-panel span-4">
+      <div class="panel-head">
+        <div>
+          <h3>Allocation by Asset Class</h3>
+          <p>Current exposure mix</p>
+        </div>
+      </div>
+      <div class="allocation-hero">
+        <div class="donut-shell">
+          <div class="donut-core">
+            <strong>{{ summary().marketValue | currency:'USD':'symbol':'1.0-0' }}</strong>
+            <span>Market Value</span>
+          </div>
+        </div>
+      </div>
+      <div class="allocation-list">
+        <div class="allocation-row" *ngFor="let asset of assets">
+          <div>
+            <strong>{{ asset.assetClass }}</strong>
+            <p>{{ asset.symbol }}</p>
+          </div>
+          <div class="allocation-track">
+            <span [style.width.%]="asset.allocation"></span>
+          </div>
+          <b>{{ asset.allocation }}%</b>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel snapshots-panel span-8">
+      <div class="panel-head">
+        <div>
+          <h3>Recent Account Snapshots</h3>
+          <p>Point-in-time account state</p>
+        </div>
+      </div>
+      <div class="snapshot-table">
+        <div class="snapshot-head">
+          <span>Captured At</span>
+          <span>Total Equity</span>
+          <span>Unrealized</span>
+          <span>Available Margin</span>
+        </div>
+        <div class="snapshot-row" *ngFor="let snapshot of snapshots">
+          <span>{{ snapshot.capturedAt }}</span>
+          <span>{{ snapshot.totalEquity }}</span>
+          <span>{{ snapshot.unrealized }}</span>
+          <span>{{ snapshot.availableMargin }}</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel movers-panel span-4">
+      <div class="panel-head">
+        <div>
+          <h3>Top Movers (24h)</h3>
+          <p>Fast market pulse</p>
+        </div>
+      </div>
+      <div class="movers-list">
+        <div class="mover-row" *ngFor="let mover of filteredMovers()">
+          <strong>{{ mover.symbol }}</strong>
+          <span [class.up]="mover.tone === 'up'" [class.down]="mover.tone === 'down'">
+            {{ mover.move }} · {{ mover.change }}
+          </span>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel positions-panel span-8">
+      <div class="panel-head">
+        <div>
+          <h3>Owned Positions</h3>
+          <p>Focused on your assets, not the whole market</p>
+        </div>
+      </div>
+      <div class="positions-stack">
+        <div class="position-row" *ngFor="let asset of filteredAssets(); trackBy: trackAsset">
+          <div class="position-main">
+            <div class="avatar">{{ asset.symbol.slice(0, 2) }}</div>
+            <div>
+              <strong>{{ asset.symbol }}</strong>
+              <p>{{ asset.name }} · {{ asset.assetClass }}</p>
+            </div>
+          </div>
+          <div class="position-stats">
+            <span>{{ asset.units }} units</span>
+            <span>{{ asset.currentPrice | currency:'USD':'symbol':'1.0-0' }}</span>
+            <span [class.up]="asset.pnl >= 0" [class.down]="asset.pnl < 0">
+              {{ asset.pnl | currency:'USD':'symbol':'1.0-0' }}
+            </span>
+          </div>
+          <svg class="sparkline" viewBox="0 0 1000 120" preserveAspectRatio="none">
+            <path [attr.d]="assetSparkPath(asset)" [class.up-stroke]="asset.pnl >= 0" [class.down-stroke]="asset.pnl < 0"></path>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel watchlist-panel span-4">
+      <div class="panel-head">
+        <div>
+          <h3>Watchlist Highlights</h3>
+          <p>Not owned yet</p>
+        </div>
+      </div>
+      <div class="watchlist-stack">
+        <div class="watch-card" *ngFor="let item of filteredWatchlist()">
+          <div>
+            <strong>{{ item.symbol }}</strong>
+            <p>Target {{ item.target | currency:'USD':'symbol':'1.0-0' }}</p>
+            <span>{{ item.thesis }}</span>
+          </div>
+          <svg viewBox="0 0 100 36" preserveAspectRatio="none">
+            <path [attr.d]="sparkPath(item.trend)"></path>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel widget-panel span-12">
+      <div class="panel-head">
+        <div>
+          <h3>Widget Strategy</h3>
+          <p>Everything should be pluggable or removable per business case</p>
+        </div>
+      </div>
+      <div class="dock-buttons compact">
+        <button
+          type="button"
+          *ngFor="let widget of widgets"
+          [class.off]="widgetState()[widget.id] === false"
+          (click)="toggleWidget(widget.id)"
+        >
+          {{ widgetState()[widget.id] === false ? 'Enable' : 'Disable' }} {{ widget.title }}
+        </button>
+      </div>
+    </article>
+  </section>
+
+  <ng-template #discoverWorkspace>
+    <section class="canvas-grid discover-layout">
+      <article class="panel discover-hero span-12">
+        <div class="panel-head">
+          <div>
+            <h3>Discovery Workspace</h3>
+            <p>Design-2 merged with the production dashboard language</p>
+          </div>
+        </div>
+        <div class="discover-copy">
+          <p>
+            This mode is for searching, comparing, and framing potential opportunities. It should feel broader than the personal cockpit without replacing it.
+          </p>
+        </div>
+      </article>
+
+      <article class="panel discover-search span-8">
+        <div class="panel-head">
+          <div>
+            <h3>Instrument Search Board</h3>
+            <p>Research candidates and compare context</p>
+          </div>
+        </div>
+        <div class="discovery-grid">
+          <div class="discovery-card" *ngFor="let asset of filteredAssets(); trackBy: trackAsset">
+            <strong>{{ asset.symbol }}</strong>
+            <p>{{ asset.name }}</p>
+            <span>{{ asset.assetClass }} · {{ asset.currentPrice | currency:'USD':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="discovery-card" *ngFor="let item of filteredWatchlist()">
+            <strong>{{ item.symbol }}</strong>
+            <p>Potential entry candidate</p>
+            <span>Target {{ item.target | currency:'USD':'symbol':'1.0-0' }}</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel movers-panel span-4">
+        <div class="panel-head">
+          <div>
+            <h3>Top Movers</h3>
+            <p>Discovery-first scan</p>
+          </div>
+        </div>
+        <div class="movers-list">
+          <div class="mover-row" *ngFor="let mover of filteredMovers()">
+            <strong>{{ mover.symbol }}</strong>
+            <span [class.up]="mover.tone === 'up'" [class.down]="mover.tone === 'down'">
+              {{ mover.move }} · {{ mover.change }}
+            </span>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel chart-panel span-8">
+        <div class="panel-head">
+          <div>
+            <h3>Reference Performance</h3>
+            <p>Use the same chart system across both workspaces</p>
+          </div>
+        </div>
+        <div class="legend">
+          <span class="line line-primary">Market Value</span>
+          <span class="line line-positive">Unrealized PnL</span>
+        </div>
+        <svg class="main-chart" viewBox="0 0 1000 240" preserveAspectRatio="none">
+          <path [attr.d]="marketValueAreaPath()" fill="url(#market-fill)"></path>
+          <path [attr.d]="marketValuePath()" class="stroke-primary" fill="none"></path>
+          <path [attr.d]="pnlAreaPath()" fill="url(#pnl-fill)"></path>
+          <path [attr.d]="pnlPath()" class="stroke-positive" fill="none"></path>
+        </svg>
+      </article>
+
+      <article class="panel watchlist-panel span-4">
+        <div class="panel-head">
+          <div>
+            <h3>Idea Stack</h3>
+            <p>What to investigate next</p>
+          </div>
+        </div>
+        <div class="watchlist-stack">
+          <div class="watch-card" *ngFor="let item of filteredWatchlist()">
+            <div>
+              <strong>{{ item.symbol }}</strong>
+              <p>Current {{ item.current | currency:'USD':'symbol':'1.0-0' }}</p>
+              <span>{{ item.thesis }}</span>
+            </div>
+            <svg viewBox="0 0 100 36" preserveAspectRatio="none">
+              <path [attr.d]="sparkPath(item.trend)"></path>
+            </svg>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel widget-panel span-12">
+        <div class="panel-head">
+          <div>
+            <h3>Widget Strategy</h3>
+            <p>Discovery mode still uses the same plug/unplug widget registry</p>
+          </div>
+        </div>
+        <div class="dock-buttons compact">
+          <button
+            type="button"
+            *ngFor="let widget of widgets"
+            [class.off]="widgetState()[widget.id] === false"
+            (click)="toggleWidget(widget.id)"
+          >
+            {{ widgetState()[widget.id] === false ? 'Enable' : 'Disable' }} {{ widget.title }}
+          </button>
+        </div>
+      </article>
+    </section>
+  </ng-template>
+</section>

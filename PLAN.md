@@ -18,13 +18,17 @@ This plan captures the milestones, tasks, and progress status for the MagnetarAr
 | `task-103` | `ms-01` | CI/CD 100% Coverage Pipeline| Agent | 3 | `done` | GitHub Actions live |
 | `task-104` | `ms-01` | Documentation Expansion | Agent | 2 | `in_progress` | Creating canonical files |
 | `task-105` | `ms-01` | Portfolio Monitor Foundation | Agent | 5 | `in_progress` | Owned assets, watchlist, account snapshots, dashboard |
+| `task-106` | `ms-01` | Angular Widget POC | Agent | 5 | `in_progress` | Widget-first Angular workspace merging portfolio and discovery modes |
+| `task-107` | `ms-01` | Angular Login Route | Agent | 2 | `done` | Dedicated `/login` route wired to FastAPI bootstrap and token endpoints |
+| `task-108` | `ms-01` | Profile-Driven Widget Layouts | Agent | 3 | `planned` | Persist widget visibility and placement per user profile |
 | `task-201` | `ms-02` | eToro OAuth2 Handshake | TBD | 5 | `planned` | Requires Developer Keys |
+| `task-202` | `ms-02` | eToro API Manual Assimilation | Agent | 2 | `done` | Local eToro manuals and MCP notes referenced in repo docs and connector planning |
 
 ## Effort Summary
-- **Total effort:** 19
-- **Completed:** 7
-- **In progress:** 7
-- **Remaining:** 5
+- **Total effort:** 31
+- **Completed:** 11
+- **In progress:** 12
+- **Remaining:** 8
 
 ## State Definitions
 - `planned`: Task in the backlog.
